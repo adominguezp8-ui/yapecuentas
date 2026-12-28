@@ -276,19 +276,29 @@ function opcionesDe(d) {
   var o = [], m = menuDe(d);
   datos.grupos.forEach(function (g) {
     var suyos = m.filter(function (p) { return p.grupo === g.nombre; });
-    if (suyos.length) o.push({ nombre: suyos.length === 1 ? suyos[0].nombre : g.nombre, centimos: precioEn(g, d), platos: suyos });
+    // Las bebidas se juntan por precio, que es lo único que el monto deja saber.
+    if (g.bebidas) {
+      suyos.map(function (p) { return p.centimos; }).filter(function (c, i, l) { return l.indexOf(c) === i; }).forEach(function (c) {
+        var l = suyos.filter(function (p) { return p.centimos === c; });
+        o.push(l.length === 1 ? { nombre: l[0].nombre, centimos: c, platos: l } : { nombre: 'bebida de ' + soles(c), varios: 'bebidas de ' + soles(c), centimos: c, platos: l });
+      });
+    } else if (suyos.length) o.push({ nombre: suyos.length === 1 ? suyos[0].nombre : g.nombre, centimos: precioEn(g, d), platos: suyos });
   });
   return o.concat(m.filter(function (p) { return !p.grupo; }).map(function (p) { return { nombre: p.nombre, centimos: p.centimos, platos: [p] }; }));
 }
 function ideasDe(y) {
   var o = opcionesDe(y.dia);
   return proponer(y.centimos, o.map(function (x) { return { nombre: x.nombre, centimos: x.centimos }; })).map(function (c) {
-    return c.map(function (i) { return mezclar({ platos: o.find(function (x) { return x.nombre === i.nombre; }).platos }, i); });
+    return c.map(function (i) {
+      var x = o.find(function (x) { return x.nombre === i.nombre; });
+      return mezclar({ platos: x.platos, varios: x.varios }, i);
+    });
   });
 }
+function esBebida(grupo) { var g = grupo && grupoDe(grupo); return Boolean(g && g.bebidas); }
 function soloItem(i) { return { nombre: i.nombre, centimos: i.centimos, cantidad: i.cantidad }; }
 function sumaDe(items) { return items.reduce(function (s, i) { return s + i.cantidad * i.centimos; }, 0); }
-function describir(items) { return items.map(function (i) { return i.cantidad + ' ' + i.nombre; }).join(', '); }
+function describir(items) { return items.map(function (i) { return i.cantidad + ' ' + (i.cantidad > 1 && i.varios || i.nombre); }).join(', '); }
 function redondo(accion, icono, texto, no) { return '<button class="redondo" data-accion="' + accion + '" aria-label="' + texto + '"' + (no ? ' disabled' : '') + '>' + ICONO[icono] + '</button>'; }
 function segmentos(nombre, opciones, elegida) {
   return '<div class="segmentos" role="group">' + opciones.map(function (o) {
@@ -755,13 +765,18 @@ function porGrupo(platos) {
   return Object.keys(s).map(function (n) { return s[n]; }).sort(function (a, b) { return b.cantidad - a.cantidad || b.centimos - a.centimos; });
 }
 function masVendidos(x, t) {
-  var grupos = datos.grupos.length > 0, ver = grupos && ranking === 'grupos', l = ver ? porGrupo(x.platos) : x.platos.filter(function (p) { return !grupoDe(p.nombre); });
+  var grupos = datos.grupos.length > 0, hayBebidas = datos.grupos.some(function (g) { return g.bebidas; });
+  var cual = !grupos || ranking === 'bebidas' && !hayBebidas ? 'platos' : ranking, ver = cual === 'grupos';
+  var l = ver ? porGrupo(x.platos) : x.platos.filter(function (p) {
+    var m = datos.menu.find(function (y) { return llano(y.nombre) === llano(p.nombre); });
+    return !grupoDe(p.nombre) && esBebida(m && m.grupo) === (cual === 'bebidas');
+  });
   var sinPlato = x.platos.reduce(function (s, p) { return s + (grupoDe(p.nombre) ? p.cantidad : 0); }, 0);
-  return '<h2>Lo más vendido</h2>' + (grupos && x.platos.length ? segmentos('ranking', [['platos', 'Por plato'], ['grupos', 'Por grupo']], ver ? 'grupos' : 'platos') : '') +
+  return '<h2>Lo más vendido</h2>' + (grupos && x.platos.length ? segmentos('ranking', [['platos', 'Platos']].concat(hayBebidas ? [['bebidas', 'Bebidas']] : [], [['grupos', 'Grupos']]), cual) : '') +
     '<div class="grupo">' + (l.length ? l.slice(0, 10).map(function (p) {
       return '<div class="fila"><span class="crece">' + esc(p.nombre) + '<small class="num">' + soles(p.centimos) + '</small><span class="medida"><i style="width:' + p.cantidad / l[0].cantidad * 100 + '%"></i></span></span><b class="num">' + p.cantidad + '</b></div>';
-    }).join('') : '<p class="vacio">Anota el consumo de los yapeos para ver aquí los platos que más salen.</p>') + '</div>' +
-    (x.platos.length ? '<p class="pie-grupo">Con ' + x.anotados + ' de ' + cuantos(t[1]) + ' ya anotados.' + (!ver && sinPlato ? ' Hay ' + sinPlato + (sinPlato === 1 ? ' anotado' : ' anotados') + ' sin precisar el plato.' : '') + '</p>' : '');
+    }).join('') : '<p class="vacio">' + (x.platos.length ? 'No hay ' + cual + ' con nombre anotado en estas fechas.' : 'Anota el consumo de los yapeos para ver aquí lo que más sale.') + '</p>') + '</div>' +
+    (x.platos.length ? '<p class="pie-grupo">Con ' + x.anotados + ' de ' + cuantos(t[1]) + ' ya anotados.' + (cual === 'platos' && sinPlato ? ' Hay ' + sinPlato + (sinPlato === 1 ? ' anotado' : ' anotados') + ' sin precisar el plato.' : '') + '</p>' : '');
 }
 function pintarReporte(x, r, t, con) {
   var mejor = con.slice().sort(function (a, b) { return b.v - a.v; })[0];
@@ -890,13 +905,13 @@ function pintarCarta() {
     var suyos = datos.menu.filter(function (p) { return (p.grupo || '') === (g ? g.nombre : ''); });
     if (!g && !suyos.length) return '';
     var n = suyos.filter(esta).length;
-    return '<div class="encabezado"><h2>' + (g ? esc(g.nombre) : 'Sin grupo') + '</h2><span class="num">' + (g ? soles(precioEn(g, d)) : '') + '</span>' + (g ? '<button data-grupo="' + datos.grupos.indexOf(g) + '" aria-label="Editar el grupo ' + esc(g.nombre) + '">Editar</button>' : '') + '</div><div class="grupo">' +
+    return '<div class="encabezado"><h2>' + (g ? esc(g.nombre) : 'Sin grupo') + '</h2><span class="num">' + (g && !g.bebidas ? soles(precioEn(g, d)) : '') + '</span>' + (g ? '<button data-grupo="' + datos.grupos.indexOf(g) + '" aria-label="Editar el grupo ' + esc(g.nombre) + '">Editar</button>' : '') + '</div><div class="grupo">' +
       suyos.map(function (p) {
-        var i = datos.menu.indexOf(p), nombre = '<span class="crece">' + esc(p.nombre) + (g ? '' : '<small class="num">' + soles(precioEn(p, d)) + '</small>') + '</span>';
+        var i = datos.menu.indexOf(p), nombre = '<span class="crece">' + esc(p.nombre) + (g && !g.bebidas ? '' : '<small class="num">' + soles(precioEn(p, d)) + '</small>') + '</span>';
         return '<div class="elegible">' + (g && g.siempre ? '<span class="fila">' + nombre + '</span>' : '<button class="fila" role="checkbox" aria-checked="' + esta(p) + '" data-marcar="' + i + '"><span class="punto">' + ICONO.hecho + '</span>' + nombre + '</button>') +
           '<button class="editar" data-plato="' + i + '" aria-label="Cambiar ' + esc(p.nombre) + '">' + ICONO.sigue + '</button></div>';
-      }).join('') + (g ? '<button class="fila accion" data-nuevo="' + datos.grupos.indexOf(g) + '">Agregar plato</button>' : '') + '</div>' +
-      (g && g.siempre ? '<p class="pie-grupo">Hay todos los días, no hace falta marcarlos.</p>' : !g && datos.grupos.length ? '<p class="pie-grupo">Tócalos en la flecha para ponerlos en un grupo.</p>' : '');
+      }).join('') + (g ? '<button class="fila accion" data-nuevo="' + datos.grupos.indexOf(g) + '">Agregar ' + (g.bebidas ? 'bebida' : 'plato') + '</button>' : '') + '</div>' +
+      (g && g.siempre ? '<p class="pie-grupo">Hay todos los días, no hace falta marcar' + (g.bebidas ? 'las' : 'los') + '.</p>' : !g && datos.grupos.length ? '<p class="pie-grupo">Tócalos en la flecha para ponerlos en un grupo.</p>' : '');
   }
   // Para repetir: el último día anterior que tenga lista y el mismo día de la semana pasada.
   var copias = [], antes = Object.keys(datos.delDia).filter(function (x) { return x < d && datos.delDia[x].length; }).sort().pop(), semana = mover(d, -7);
@@ -909,7 +924,7 @@ function pintarCarta() {
       (elegibles.length ? '<div class="tarjeta" style="padding:14px 18px"><b>' + (marcados.length ? marcados.length + (marcados.length === 1 ? ' plato marcado' : ' platos marcados') : 'Marca los platos de este día') + '</b><div style="color:var(--suave);font-size:15px">' + (marcados.length ? 'Al anotar un yapeo de este día salen estos primero.' : 'Si no marcas ninguno, al anotar salen todos.') + '</div>' +
         (!marcados.length && copias.length ? '<div class="chips" style="margin-top:12px">' + copias.map(function (x) { return '<button data-copiar="' + x + '">Repetir ' + (x === mover(datos.hoy, -1) ? 'los de ayer' : 'los del ' + semanal(x) + ' ' + Number(x.slice(8))) + '</button>'; }).join('') + '</div>' : '') + '</div>' : '') +
       datos.grupos.map(seccion).join('') + seccion(null) +
-      '<div class="grupo" style="margin-top:22px"><button class="fila accion" data-accion="grupo">Nuevo grupo de precio</button></div><p class="pie-grupo">Al cambiar el precio de un grupo cambia el de todos sus platos. Lo ya anotado no cambia.</p>');
+      '<div class="grupo" style="margin-top:22px"><button class="fila accion" data-accion="grupo">Nuevo grupo</button></div><p class="pie-grupo">Al cambiar el precio de un grupo de platos cambia el de todos. Lo ya anotado no cambia.</p>');
   todos('[data-marcar]', function (b) {
     b.onclick = function () {
       var p = datos.menu[Number(b.dataset.marcar)];
@@ -957,11 +972,11 @@ function leerPrecios(letra) {
 // Agregar es rápido: nombre y grupo. El precio propio solo se pide sin grupo.
 function abrirPlato(p, previo) {
   previo = previo || {};
-  var d = vista === 'carta' && cartaDia || datos.hoy, agregados = previo.agregados || [];
+  var d = vista === 'carta' && cartaDia || datos.hoy, agregados = previo.agregados || [], bebida = false;
   var grupo = p ? p.grupo || '' : previo.grupo !== undefined ? previo.grupo : grupoDe(ultimoGrupo) ? ultimoGrupo : datos.grupos.length ? datos.grupos[0].nombre : '';
-  abrirHoja('<h3>' + (p ? 'Cambiar plato' : 'Nuevo plato') + '</h3>',
-    '<div class="grupo">' + campo('Nombre', 'p-nombre', 'maxlength="60" enterkeyhint="done" autocapitalize="sentences" placeholder="Ají de gallina" value="' + esc(p ? p.nombre : previo.nombre || '') + '"') + '</div>' +
-    '<p class="subt">Grupo</p><div class="chips" style="margin:0 4px">' + datos.grupos.map(function (g, i) { return '<button type="button" data-en="' + i + '">' + esc(g.nombre) + ' <span class="num" style="font-weight:400">' + soles(g.centimos) + '</span></button>'; }).join('') + '<button type="button" data-en="">Sin grupo</button>' + (p ? '' : '<button type="button" class="otro" id="crear-grupo">Nuevo grupo</button>') + '</div>' +
+  abrirHoja('<h3 id="p-titulo"></h3>',
+    '<div class="grupo">' + campo('Nombre', 'p-nombre', 'maxlength="60" enterkeyhint="done" autocapitalize="sentences" value="' + esc(p ? p.nombre : previo.nombre || '') + '"') + '</div>' +
+    '<p class="subt">Grupo</p><div class="chips" style="margin:0 4px">' + datos.grupos.map(function (g, i) { return '<button type="button" data-en="' + i + '">' + esc(g.nombre) + (g.bebidas ? '' : ' <span class="num" style="font-weight:400">' + soles(g.centimos) + '</span>') + '</button>'; }).join('') + '<button type="button" data-en="">Sin grupo</button>' + (p ? '' : '<button type="button" class="otro" id="crear-grupo">Nuevo grupo</button>') + '</div>' +
     '<div id="p-propio"><div class="grupo" style="margin-top:16px">' + camposPrecio(p, 'p') + '</div><p class="pie-grupo">Deja vacío el segundo precio si cuesta lo mismo todos los días.</p></div>' +
     (p ? '<div class="grupo" style="margin-top:16px"><button type="button" class="fila rojo" id="quitar">Quitar de la carta</button></div><p class="pie-grupo">Los consumos ya anotados no cambian.</p>'
       : '<div class="grupo" id="p-dia" style="margin-top:16px"><label class="fila"><span class="crece">' + (d === datos.hoy ? 'Hay hoy' : 'Hay el ' + corta(d)) + '</span><input type="checkbox" class="cambio verde" id="p-hoy"' + (previo.hoy === false ? '' : ' checked') + '></label></div>'),
@@ -969,24 +984,28 @@ function abrirPlato(p, previo) {
   function elegir() {
     var g = grupo && grupoDe(grupo);
     todos('[data-en]', function (b) { b.setAttribute('aria-pressed', (b.dataset.en === '' ? '' : datos.grupos[Number(b.dataset.en)].nombre) === grupo); }, $('hoja'));
-    $('p-propio').hidden = Boolean(grupo);
+    bebida = esBebida(grupo);
+    $('p-titulo').textContent = p ? 'Cambiar ' + (bebida ? 'bebida' : 'plato') : bebida ? 'Nueva bebida' : 'Nuevo plato';
+    $('p-nombre').placeholder = bebida ? 'Inca Kola 1 litro' : 'Ají de gallina';
+    if ($('otro-plato')) $('otro-plato').textContent = 'Guardar y agregar ' + (bebida ? 'otra' : 'otro');
+    $('p-propio').hidden = Boolean(grupo) && !bebida;
     if ($('p-dia')) $('p-dia').hidden = Boolean(g && g.siempre);
   }
   function guardar(seguir) {
     var nombre = limpio('p-nombre');
-    if (!nombre) return avisarHoja('Escribe el nombre del plato.');
+    if (!nombre) return avisarHoja('Escribe el nombre ' + (bebida ? 'de la bebida.' : 'del plato.'));
     if (grupoDe(nombre)) return avisarHoja('Ya hay un grupo con ese nombre.');
     var ya = datos.menu.find(function (x) { return x !== p && llano(x.nombre) === llano(nombre); }), g = grupo && grupoDe(grupo);
     var hoy = !p && $('p-hoy').checked && !(g && g.siempre);
-    if (ya && (p || !hoy)) return avisarHoja('Ya hay un plato con ese nombre.');
+    if (ya && (p || !hoy)) return avisarHoja('Ya existe ' + ya.nombre + ' en la carta.' + (bebida ? ' Agrega el tamaño para distinguirla.' : ''));
     if (ya) {
       if (seVende(ya, d) && datos.delDia[d]) return avisarHoja(ya.nombre + ' ya está entre los platos de este día.');
       cambiar('appDelDia', { dia: d, platos: (datos.delDia[d] || []).concat(ya.nombre), ver: diaVisto || '' }, function () { ponerDelDia(d, (datos.delDia[d] || []).concat(ya.nombre)); }, ya.nombre + ' ya estaba en la carta. Quedó marcado para este día');
       return terminar(seguir, ya.nombre);
     }
-    var v = grupo ? { centimos: 0, festivo: 0 } : leerPrecios('p');
+    var v = grupo && !bebida ? { centimos: 0, festivo: 0 } : leerPrecios('p');
     if (!v) return;
-    mandar(mezclar({ original: p ? p.nombre : '', nombre: nombre, grupo: grupo, dia: hoy ? d : '' }, v), nombre + (p ? ' guardado' : ' agregado'));
+    mandar(mezclar({ original: p ? p.nombre : '', nombre: nombre, grupo: grupo, dia: hoy ? d : '' }, v), nombre + (p ? ' guardad' : ' agregad') + (bebida ? 'a' : 'o'));
     ultimoGrupo = grupo;
     terminar(seguir, nombre);
   }
@@ -997,12 +1016,12 @@ function abrirPlato(p, previo) {
     $('p-nombre').value = ''; $('p-precio').value = ''; $('p-festivo').value = '';
     mostrar(); $('p-nombre').focus();
   }
-  function mostrar() { $('previo').innerHTML = agregados.length ? '<div class="suma"><span class="crece">' + agregados.length + (agregados.length === 1 ? ' agregado: ' : ' agregados: ') + esc(agregados.slice(-3).reverse().join(', ')) + '</span></div>' : ''; }
+  function mostrar() { $('previo').innerHTML = agregados.length ? '<div class="suma"><span class="crece">' + (agregados.length === 1 ? 'Agregado: ' : 'Últimos de ' + agregados.length + ': ') + esc(agregados.slice(-3).reverse().join(', ')) + '</span></div>' : ''; }
   function mandar(dato, texto) {
     dato.ver = diaVisto || '';
     cambiar('appPlato', dato, function () {
       var g = dato.grupo && grupoDe(dato.grupo), i = datos.menu.findIndex(function (x) { return x.nombre === dato.original; });
-      var nuevo = { nombre: dato.nombre, grupo: g ? g.nombre : '', centimos: g ? g.centimos : dato.centimos, festivo: g ? g.festivo : dato.festivo };
+      var nuevo = { nombre: dato.nombre, grupo: g ? g.nombre : '', centimos: g && !g.bebidas ? g.centimos : dato.centimos, festivo: g && !g.bebidas ? g.festivo : dato.festivo };
       if (!dato.nombre) datos.menu.splice(i, 1); else if (i < 0) datos.menu.push(nuevo); else datos.menu[i] = nuevo;
       if (dato.original && dato.original !== dato.nombre) Object.keys(datos.delDia).forEach(function (x) {
         ponerDelDia(x, datos.delDia[x].map(function (n) { return llano(n) === llano(dato.original) ? dato.nombre : n; }).filter(Boolean));
@@ -1012,8 +1031,9 @@ function abrirPlato(p, previo) {
   }
   todos('[data-en]', function (b) { b.onclick = function () { grupo = b.dataset.en === '' ? '' : datos.grupos[Number(b.dataset.en)].nombre; elegir(); }; }, $('hoja'));
   elegir(); mostrar();
-  if (p) { $('quitar').onclick = function () { cerrarHoja(); mandar({ original: p.nombre }, 'Plato quitado'); }; return; }
+  if (p) { $('quitar').onclick = function () { cerrarHoja(); mandar({ original: p.nombre }, bebida ? 'Bebida quitada' : 'Plato quitado'); }; return; }
   $('guardar').insertAdjacentHTML('afterend', '<button type="button" class="boton segundo" id="otro-plato">Guardar y agregar otro</button>');
+  elegir();
   $('otro-plato').onclick = function () { guardar(true); };
   $('crear-grupo').onclick = function () {
     var guardado = { nombre: $('p-nombre').value, hoy: $('p-hoy').checked, agregados: agregados, grupo: grupo };
@@ -1023,17 +1043,19 @@ function abrirPlato(p, previo) {
   $('p-nombre').focus();
 }
 function abrirGrupo(g, seguir) {
+  var bebidas = Boolean(g && g.bebidas);
   abrirHoja('<h3>' + (g ? 'Cambiar grupo' : 'Nuevo grupo') + '</h3>',
-    '<div class="grupo">' + campo('Nombre', 'g-nombre', 'maxlength="60" autocapitalize="sentences" placeholder="Menú" value="' + (g ? esc(g.nombre) : '') + '"') + camposPrecio(g, 'g') + '</div><p class="pie-grupo">Todos los platos del grupo usan este precio. Deja vacío el segundo si cuesta lo mismo los domingos y feriados.</p>' +
-    '<div class="grupo"><label class="fila"><span class="crece">Hay todos los días<small>Para gaseosas o la carta fija</small></span><input type="checkbox" class="cambio verde" id="g-siempre"' + (g && g.siempre ? ' checked' : '') + '></label></div>' +
-    (g ? '<div class="grupo" style="margin-top:16px"><button type="button" class="fila rojo" id="quitar">Quitar el grupo</button></div><p class="pie-grupo">Sus platos se quedan en la carta con el precio que tienen.</p>' : ''),
+    (datos.conBebidas ? segmentos('lleva', [['platos', 'Platos'], ['bebidas', 'Bebidas']], bebidas ? 'bebidas' : 'platos') : '') +
+    '<div class="grupo">' + campo('Nombre', 'g-nombre', 'maxlength="60" autocapitalize="sentences" value="' + (g ? esc(g.nombre) : '') + '"') + '</div><div class="grupo" id="g-precios">' + camposPrecio(g, 'g') + '</div><p class="pie-grupo" id="g-pie"></p>' +
+    '<div class="grupo"><label class="fila"><span class="crece">Hay todos los días<small>No tendrás que marcarlo cada día</small></span><input type="checkbox" class="cambio verde" id="g-siempre"' + (g && g.siempre ? ' checked' : '') + '></label></div>' +
+    (g ? '<div class="grupo" style="margin-top:16px"><button type="button" class="fila rojo" id="quitar">Quitar el grupo</button></div><p class="pie-grupo">Lo que contiene se queda en la carta con el precio que tiene.</p>' : ''),
     'Guardar grupo', function () {
       var nombre = limpio('g-nombre');
       if (!nombre) return avisarHoja('Escribe el nombre del grupo.');
       if (datos.grupos.concat(datos.menu).some(function (x) { return x !== g && llano(x.nombre) === llano(nombre); })) return avisarHoja('Ya hay un plato o grupo con ese nombre.');
-      var v = leerPrecios('g');
+      var v = bebidas ? { centimos: 0, festivo: 0 } : leerPrecios('g');
       if (!v) return;
-      mandar(mezclar({ original: g ? g.nombre : '', nombre: nombre, siempre: $('g-siempre').checked }, v), 'Grupo guardado');
+      mandar(mezclar({ original: g ? g.nombre : '', nombre: nombre, siempre: $('g-siempre').checked, bebidas: bebidas }, v), 'Grupo guardado');
       if (!g) ultimoGrupo = nombre;
       if (seguir) seguir(nombre);
     });
@@ -1044,12 +1066,24 @@ function abrirGrupo(g, seguir) {
       var i = datos.grupos.findIndex(function (x) { return x.nombre === dato.original; });
       datos.menu.forEach(function (p) {
         if (!dato.original || p.grupo !== dato.original) return;
-        if (dato.nombre) { p.grupo = dato.nombre; p.centimos = dato.centimos; p.festivo = dato.festivo; } else p.grupo = '';
+        p.grupo = dato.nombre || '';
+        if (dato.nombre && !dato.bebidas) { p.centimos = dato.centimos; p.festivo = dato.festivo; }
       });
-      var nuevo = { nombre: dato.nombre, centimos: dato.centimos, festivo: dato.festivo, siempre: dato.siempre };
+      var nuevo = { nombre: dato.nombre, centimos: dato.centimos, festivo: dato.festivo, siempre: dato.siempre, bebidas: dato.bebidas };
       if (!dato.nombre) datos.grupos.splice(i, 1); else if (i < 0) datos.grupos.push(nuevo); else datos.grupos[i] = nuevo;
     }, texto);
   }
+  function mostrar() {
+    todos('[data-lleva]', function (b) { b.setAttribute('aria-pressed', (b.dataset.lleva === 'bebidas') === bebidas); });
+    $('g-precios').hidden = bebidas;
+    $('g-nombre').placeholder = bebidas ? 'Bebidas' : 'Menú';
+    $('g-pie').textContent = bebidas ? 'Cada bebida tendrá su propio precio.' + (g && !g.bebidas ? ' Las que ya están conservan el que tienen.' : '') : 'Todos los platos del grupo usan este precio. Deja vacío el segundo si cuesta lo mismo los domingos y feriados.';
+  }
+  todos('[data-lleva]', function (b) {
+    b.type = 'button';
+    b.onclick = function () { bebidas = b.dataset.lleva === 'bebidas'; if (!g) $('g-siempre').checked = bebidas; mostrar(); };
+  });
+  mostrar();
   if (g) $('quitar').onclick = function () { mandar({ original: g.nombre }, 'Grupo quitado'); };
 }
 
@@ -1122,7 +1156,7 @@ function ideaClara(y) {
 
 function abrirYapeo(y, elegida) {
   var personal = y.personal, conRegla = datos.reglas.some(function (n) { return n.toLowerCase() === y.nombre.toLowerCase(); });
-  var platos = [], pide = {}, conGrupos = datos.grupos.length > 0;
+  var platos = [], pide = [], conGrupos = datos.grupos.length > 0;
   function anadir(p, grupo, oculto, texto) {
     var ya = platos.find(function (x) { return x.nombre === p.nombre; });
     if (!ya) platos.push({ nombre: p.nombre, centimos: p.centimos, cantidad: p.cantidad || 0, grupo: grupo, oculto: oculto && !p.cantidad, texto: texto || p.nombre });
@@ -1131,6 +1165,7 @@ function abrirYapeo(y, elegida) {
   y.items.forEach(function (i) { anadir(i, grupoEscrito(i.nombre), false, grupoDe(i.nombre) ? 'No sé cuál' : ''); });
   datos.menu.forEach(function (p) { anadir({ nombre: p.nombre, centimos: precioEn(p, y.dia) }, p.grupo || '', !seVende(p, y.dia)); });
   datos.grupos.forEach(function (g) {
+    if (g.bebidas) return;
     var n = platos.filter(function (p) { return p.grupo === g.nombre; });
     if (n.length > 1) anadir({ nombre: g.nombre, centimos: precioEn(g, y.dia) }, g.nombre, !n.some(function (p) { return !p.oculto; }), 'No sé cuál');
   });
@@ -1147,7 +1182,7 @@ function abrirYapeo(y, elegida) {
     (platos.length ? secciones.map(function (g, n) {
       var suyos = platos.filter(function (p) { return p.grupo === g[0]; });
       if (!suyos.length) return '';
-      return '<div data-seccion="' + n + '"' + (suyos.every(function (p) { return p.oculto; }) ? ' hidden' : '') + '><p class="subt grupo-t"><span>' + (g[0] ? '<b>' + esc(g[0]) + '</b> <span class="num">' + soles(g[1]) + '</span>' : conGrupos ? 'Sin grupo' : 'Consumo') + '</span><span class="falta-elegir" id="pide' + n + '"></span></p><div class="grupo">' + suyos.map(filaPlato).join('') + '</div></div>';
+      return '<div data-seccion="' + n + '"' + (suyos.every(function (p) { return p.oculto; }) ? ' hidden' : '') + '><p class="subt grupo-t"><span>' + (g[0] ? '<b>' + esc(g[0]) + '</b>' + (g[1] ? ' <span class="num">' + soles(g[1]) + '</span>' : '') : conGrupos ? 'Sin grupo' : 'Consumo') + '</span><span class="falta-elegir" id="pide' + n + '"></span></p><div class="grupo">' + suyos.map(filaPlato).join('') + '</div></div>';
     }).join('') + (ocultos ? '<div class="grupo" id="mas-platos" style="margin-top:16px"><button type="button" class="fila accion">Ver también los platos de otros días</button></div>' : '') +
       (esFestivo(y.dia) && hayFestivo() ? '<p class="pie-grupo">Con precios de domingo y feriado.</p>' : '')
       : '<p class="subt" style="margin-top:0">Agrega los platos en Carta para marcarlos aquí. Por ahora puedes escribir una nota.</p>') + '</div>' +
@@ -1170,23 +1205,26 @@ function abrirYapeo(y, elegida) {
     platos.forEach(function (p, i) { $('c' + i).textContent = p.cantidad; $('hoja').querySelector('[data-menos="' + i + '"]').disabled = !p.cantidad; });
     secciones.forEach(function (g, n) {
       if (!$('pide' + n)) return;
-      var quedan = (pide[g[0]] || 0) - platos.reduce(function (t, p) { return t + (p.grupo === g[0] ? p.cantidad : 0); }, 0);
-      if (g[0] && quedan > 0) faltan.push(quedan + ' de ' + g[0]);
-      $('pide' + n).textContent = g[0] && quedan > 0 ? 'Elige ' + quedan : '';
+      var de = pide.filter(function (x) { return x.grupo === g[0]; }).map(function (x) {
+        x.quedan = x.cantidad - platos.reduce(function (t, p) { return t + (p.grupo === g[0] && p.centimos === x.centimos ? p.cantidad : 0); }, 0);
+        return x;
+      }).filter(function (x) { return x.quedan > 0; });
+      de.forEach(function (x) { faltan.push(x.quedan + (x.varios ? ' ' + (x.quedan > 1 ? x.varios : x.nombre) : ' de ' + x.nombre)); });
+      $('pide' + n).textContent = de.length ? 'Elige ' + de.map(function (x) { return x.quedan + (x.varios ? ' de ' + soles(x.centimos) : ''); }).join(' y ') : '';
     });
     $('previo').innerHTML = platos.length && !personal ? '<div class="suma"><span class="num">' + (faltan.length ? 'Falta elegir ' + esc(faltan.join(' y ')) : 'Consumo <b>' + soles(s) + '</b>') + '</span>' + (s && !faltan.length ? marcaDe(y.centimos, s) : '') + '</div>' : '';
   }
   // Lo que no deja duda se marca solo; de lo demás se pide elegir cuántos de ese grupo.
   function usar(idea) {
-    pide = {};
+    pide = [];
     platos.forEach(function (p) { p.cantidad = 0; });
     idea.forEach(function (i) {
-      if (i.platos.length > 1) pide[i.nombre] = i.cantidad;
+      if (i.platos.length > 1) pide.push({ grupo: i.platos[0].grupo, nombre: i.nombre, varios: i.varios, centimos: i.centimos, cantidad: i.cantidad });
       else platos.find(function (p) { return p.nombre === i.nombre; }).cantidad = i.cantidad;
     });
     todos('[data-idea]', function (b) { b.setAttribute('aria-pressed', describir(ideas[b.dataset.idea]) === describir(idea)); });
     contar();
-    var n = secciones.findIndex(function (g) { return pide[g[0]]; });
+    var n = secciones.findIndex(function (g) { return pide.some(function (x) { return x.grupo === g[0]; }); });
     if (n >= 0) $('pide' + n).closest('[data-seccion]').scrollIntoView({ block: 'nearest' });
   }
   contar();
