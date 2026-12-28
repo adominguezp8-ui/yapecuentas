@@ -105,7 +105,7 @@ h2{font-size:20px;letter-spacing:-.01em;margin:26px 4px 10px}
 .boton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:16px;background:var(--verde);color:var(--sobre);font-weight:600;padding:10px 16px;text-align:center}
 .boton.claro{background:var(--verde-bg);color:var(--verde);margin-top:16px}
 .boton svg{width:20px;height:20px}
-.tabs{position:fixed;z-index:2;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;padding:5px;border-radius:32px;background:var(--barra);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:.5px solid var(--borde);box-shadow:var(--sombra)}
+.tabs{position:fixed;z-index:2;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;padding:5px;border-radius:32px;background:var(--barra);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:.5px solid var(--borde);box-shadow:var(--sombra)}
 .tabs button{flex:1;min-height:54px;border-radius:27px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabs svg{width:24px;height:24px}
 .tabs button[aria-current=page]{color:var(--verde);background:var(--relleno)}
@@ -150,7 +150,7 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 .entrada #codigo{font-size:28px;letter-spacing:.3em;font-weight:600}
 .entrada .otro{min-height:48px;color:var(--verde);font-weight:500;padding:0 12px;margin-top:6px}
 .instalar{background:var(--verde-bg);border-radius:16px;padding:14px 16px;margin-top:24px;font-size:15px}
-#aviso{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--barra);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:.5px solid var(--borde);box-shadow:var(--sombra);border-radius:20px;padding:6px 18px;min-height:50px;font-weight:500}
+#aviso{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--barra);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:.5px solid var(--borde);box-shadow:var(--sombra);border-radius:20px;padding:6px 18px;min-height:50px;font-weight:500}
 #aviso button{color:var(--verde);font-weight:600;min-height:44px}
 .fallo{background:var(--naranja-bg);color:var(--naranja);border-radius:16px;padding:12px 16px;margin-bottom:14px;font-weight:500}
 .fallo a{color:inherit;text-decoration:underline;display:inline-block;padding:8px 0}
@@ -194,6 +194,7 @@ var ICONO = {
   enviar: '<svg viewBox="0 0 20 20"><path d="M10 12.500V2.500M6.500 5.500 10 2.200l3.500 3.300M5.500 9H4v8.500h12V9h-1.500"/></svg>'
 };
 var datos = null, vista = 'dia', diaVisto = null, filtro = 'restaurante', nuevos = {}, pedido = 0, ocupado = false;
+var listas = {}, pendientes = 0, varios = false, alDia = false, crudo = '';
 var periodo = 'semana', ancla = null, reportes = {}, resultados = null;
 
 function $(id) { return document.getElementById(id); }
@@ -280,13 +281,21 @@ function sinPermiso(e) {
   cerrarSesion('Tu sesión terminó. Vuelve a entrar con tu correo.');
   return true;
 }
+// Copia de lo último leído, para abrir la app sin esperar. Se borra al cerrar sesión.
+function recordar(r) { try { localStorage.setItem('datos', JSON.stringify(r)); } catch (e) {} }
+function recuperar() {
+  try {
+    var r = JSON.parse(localStorage.getItem('datos'));
+    if (r && r.listas && r.hoy === iso(new Date(Date.now() - 18000000))) poner(r);
+  } catch (e) { datos = null; }
+}
 function guardarSesion(valor) {
   sesion = valor;
-  try { if (valor) localStorage.setItem('sesion', valor); else localStorage.removeItem('sesion'); } catch (e) {}
+  try { if (valor) localStorage.setItem('sesion', valor); else { localStorage.removeItem('sesion'); localStorage.removeItem('datos'); } } catch (e) {}
 }
 function cerrarSesion(texto) {
   guardarSesion(null);
-  pedido++; datos = null; resultados = null; reportes = {}; diaVisto = null; ancla = null; vista = 'dia'; filtro = 'restaurante';
+  pedido++; datos = null; resultados = null; reportes = {}; listas = {}; pendientes = 0; varios = false; alDia = false; crudo = ''; diaVisto = null; ancla = null; vista = 'dia'; filtro = 'restaurante';
   ocupado = false;
   if ($('hoja').open) $('hoja').close();
   $('hoja').innerHTML = ''; $('hallados').innerHTML = ''; $('buscado').value = ''; $('aviso').hidden = true; $('fallo').hidden = true;
@@ -326,7 +335,7 @@ function pintarEntrada(correo) {
   };
 }
 function cargar(dia) {
-  if (!sesion) return;
+  if (!sesion || pendientes) return;
   var mio = ++pedido;
   servidor('appCargar', dia || '', function (r) {
     if (mio === pedido) recibir(r);
@@ -339,23 +348,86 @@ function cargar(dia) {
 }
 function recibir(r) {
   $('fallo').hidden = true;
-  if (datos && JSON.stringify(datos) === JSON.stringify(r)) return;
+  $('v-dia').style.opacity = '';
+  if (!r.listas) { r.listas = {}; r.listas[r.dia] = r.lista; }
+  var texto = JSON.stringify(r), primera = !alDia;
+  alDia = true;
+  if (texto === crudo) { if (primera) pintar(); return; }
   nuevos = {};
-  if (datos && datos.dia === r.dia) {
+  var visto = diaVisto || r.hoy;
+  if (datos && listas[visto] && r.listas[visto] && datos.dia === visto) {
     var antes = {};
-    datos.lista.forEach(function (y) { antes[id(y)] = 1; });
-    var llegaron = r.lista.filter(function (y) { return !antes[id(y)] && !y.manual; });
+    listas[visto].forEach(function (y) { antes[id(y)] = 1; });
+    var llegaron = r.listas[visto].filter(function (y) { return !antes[id(y)] && !y.manual; });
     llegaron.forEach(function (y) { nuevos[id(y)] = 1; });
     if (llegaron.length) avisar(llegaron.length === 1 ? soles(llegaron[0].centimos) + ' de ' + (llegaron[0].nombre || 'alguien') : llegaron.length + ' yapeos nuevos');
   }
   poner(r);
 }
+// Toma lo que respondió la hoja como la verdad y lo muestra.
 function poner(r) {
+  if (pendientes) { varios = true; return; }
   pedido++;
+  if (!r.listas) { r.listas = {}; r.listas[r.dia] = r.lista; }
+  crudo = JSON.stringify(r);
+  if (alDia) recordar(r);
   if (!ancla || datos && ancla === datos.hoy) ancla = r.hoy;
+  Object.keys(r.listas).forEach(function (d) { listas[d] = r.listas[d]; });
+  // Un día reciente que ya no viene en la respuesta se quedó sin yapeos.
+  if (r.recientes) Object.keys(listas).forEach(function (d) { if (d >= r.recientes && !r.listas[d]) delete listas[d]; });
   datos = r; reportes = {};
+  var visto = diaVisto || r.hoy;
+  if (!verDia(visto)) { datos.dia = visto; datos.lista = []; setTimeout(function () { cargar(diaVisto); }, 0); }
   pintar();
   nuevos = {};
+}
+// Pasa al día pedido con lo que ya se tiene. Devuelve false si falta traer su lista.
+function verDia(d) {
+  if (!listas[d] && datos.dias[d]) return false;
+  if (!listas[d]) listas[d] = [];
+  datos.dia = d; datos.lista = listas[d];
+  return true;
+}
+// Muestra un cambio al instante y lo guarda por detrás. Si no se pudo guardar, lo deshace y avisa.
+function cambiar(accion, dato, aplicar, texto, boton, hacer) {
+  var copia = JSON.stringify([datos, listas, resultados]);
+  if (pendientes) varios = true;
+  pendientes++; pedido++; crudo = '';
+  aplicar();
+  reportes = {};
+  verDia(datos.dia);
+  pintar();
+  avisar(texto, boton, hacer);
+  servidor(accion, dato, function (r) {
+    pendientes--;
+    if (pendientes) return;
+    if (varios) { varios = false; return cargar(diaVisto); }
+    if (Array.isArray(r)) { datos.menu = r; return; }
+    poner(r);
+  }, function (e) {
+    if (sinPermiso(e)) return;
+    pendientes--; varios = pendientes > 0;
+    var c = JSON.parse(copia);
+    datos = c[0]; listas = c[1]; resultados = c[2]; reportes = {};
+    diaVisto = datos.dia === datos.hoy ? null : datos.dia;
+    verDia(datos.dia);
+    pintar();
+    avisar('No se guardó. ' + mensaje(e));
+    cargar(diaVisto);
+  });
+}
+// Aplica el cambio a un yapeo donde aparezca y vuelve a sumar su día.
+function cambiarYapeo(y, cambio) {
+  [listas[y.dia] || [], resultados ? resultados.lista : []].forEach(function (l) {
+    l.forEach(function (x) { if (id(x) === id(y) && x.fila === y.fila) mezclar(x, cambio); });
+  });
+  sumarDia(y.dia);
+}
+function sumarDia(d) {
+  if (!listas[d]) return;
+  var s = [0, 0, 0, 0];
+  listas[d].forEach(function (y) { var i = y.personal ? 2 : 0; s[i] += y.centimos; s[i + 1]++; });
+  if (s[1] + s[3]) datos.dias[d] = s; else delete datos.dias[d];
 }
 function pintar() {
   document.querySelector('.tabs').hidden = !sesion;
@@ -397,7 +469,7 @@ function pintarDia() {
   var ventas = datos.lista.filter(function (y) { return !y.personal; });
   var sin = ventas.filter(function (y) { return !y.items.length && !y.nota; }).length;
   $('v-dia').innerHTML =
-    '<div class="titulo"><div><h1>' + relativo(d) + '</h1><p class="mayus">' + (d === datos.hoy || d === mover(datos.hoy, -1) ? larga(d) : corta(d) + (d.slice(0, 4) === datos.hoy.slice(0, 4) ? '' : ' de ' + d.slice(0, 4))) + '</p></div><div class="redondos">' +
+    '<div class="titulo"><div><h1>' + relativo(d) + '</h1><p class="mayus">' + (d === datos.hoy || d === mover(datos.hoy, -1) ? larga(d) : corta(d) + (d.slice(0, 4) === datos.hoy.slice(0, 4) ? '' : ' de ' + d.slice(0, 4))) + (alDia ? '' : ', actualizando…') + '</p></div><div class="redondos">' +
     redondo('dia-antes', 'izq', 'Día anterior') + redondo('dia-despues', 'der', 'Día siguiente', d >= datos.hoy) + redondo('agregar', 'mas', 'Agregar yapeo a mano') + '</div></div>' +
     '<div class="tarjeta total"><span>Ventas por Yape</span><b class="num">' + soles(t[0]) + '</b><p>' + cuantos(t[1]) + (sin ? ', ' + sin + ' sin consumo anotado' : '') + '</p>' +
     (t[3] ? '<p class="aparte num">' + soles(t[2]) + ' en ' + t[3] + (t[3] === 1 ? ' personal' : ' personales') + ', fuera de las ventas</p>' : '') + '</div>' +
@@ -410,8 +482,8 @@ function pintarDia() {
   if ($('festivo')) $('festivo').onchange = function () {
     var v = this.checked, dato = { dia: d, ver: diaVisto || '' };
     if (v !== Boolean(motivoFestivo(d))) dato.festivo = v;
-    this.disabled = true;
-    servidor('appDia', dato, function (r) { poner(r); avisar(v ? 'Este día usa precios de domingo y feriado' : 'Este día usa los precios normales'); }, function (e) { if (!sinPermiso(e)) { pintar(); avisar(mensaje(e)); } });
+    cambiar('appDia', dato, function () { if ('festivo' in dato) datos.especiales[d] = v; else delete datos.especiales[d]; },
+      v ? 'Este día usa precios de domingo y feriado' : 'Este día usa los precios normales');
   };
 }
 function platosDe(lista) {
@@ -428,19 +500,20 @@ function enlaceResumen(titulo, t, platos, falta) {
 function irADia(d) {
   diaVisto = d >= datos.hoy ? null : d;
   vista = 'dia';
+  var listo = verDia(diaVisto || datos.hoy);
   pintar();
-  $('v-dia').style.opacity = '.45';
+  scrollTo(0, 0);
+  if (pendientes) { varios = true; if (listo) return; }
+  if (!listo) $('v-dia').style.opacity = '.45';
   var mio = ++pedido;
   servidor('appCargar', diaVisto || '', function (r) {
-    $('v-dia').style.opacity = '';
-    if (mio === pedido) recibir(r);
+    if (mio === pedido && !pendientes) recibir(r);
   }, function (e) {
-    $('v-dia').style.opacity = '';
     if (mio !== pedido || sinPermiso(e)) return;
+    $('v-dia').style.opacity = '';
     diaVisto = datos.dia === datos.hoy ? null : datos.dia;
     avisar(mensaje(e));
   });
-  scrollTo(0, 0);
 }
 
 /* Deslizar una fila para cambiar el tipo. En la ficha está la misma opción. */
@@ -450,8 +523,8 @@ function prepararFilas(raiz, lista) {
   todos('[data-confirmar]', function (b) {
     b.onclick = function () {
       var y = lista[Number(b.dataset.confirmar)];
-      b.disabled = true; b.textContent = 'Anotando…';
-      servidor('appGuardar', mezclar(clave(y), { items: ideaClara(y), nota: '', personal: false }), function (r) { poner(r); avisar('Consumo anotado'); }, function (e) { if (!sinPermiso(e)) { pintar(); avisar(mensaje(e)); } });
+      var items = ideaClara(y);
+      cambiar('appGuardar', mezclar(clave(y), { items: items, nota: '', personal: false }), function () { cambiarYapeo(y, { items: items, nota: '', personal: false }); }, 'Consumo anotado');
     };
   }, raiz);
   todos('[data-desliza]', function (f) {
@@ -487,16 +560,10 @@ function prepararFilas(raiz, lista) {
 }
 function cambiarTipo(y) {
   var personal = !y.personal;
-  function mandar(valor, luego) {
-    servidor('appTipo', mezclar(clave(y), { personal: valor }), function (r) { cambiarHallado(y, { personal: valor }); poner(r); luego(); }, function (e) { if (!sinPermiso(e)) { pintar(); avisar(mensaje(e)); } });
+  function mandar(valor, texto, boton, hacer) {
+    cambiar('appTipo', mezclar(clave(y), { personal: valor }), function () { cambiarYapeo(y, { personal: valor }); }, texto, boton, hacer);
   }
-  avisar(personal ? 'Marcando como personal…' : 'Pasando al restaurante…');
-  mandar(personal, function () {
-    avisar(personal ? 'Marcado como personal' : 'Pasado al restaurante', 'Deshacer', function () { mandar(!personal, function () { avisar('Se deshizo el cambio'); }); });
-  });
-}
-function cambiarHallado(y, cambio) {
-  if (resultados) resultados.lista.forEach(function (x) { if (id(x) === id(y)) mezclar(x, cambio); });
+  mandar(personal, personal ? 'Marcado como personal' : 'Pasado al restaurante', 'Deshacer', function () { mandar(!personal, 'Se deshizo el cambio'); });
 }
 
 /* Cuentas */
@@ -569,6 +636,7 @@ function pintarCuentas() {
 function pedirReporte(r, t, con) {
   var k = r.join();
   if (reportes[k]) return pintarReporte(reportes[k], r, t, con);
+  if (listas[r[0]] && r[0] === r[1] || datos.recientes && r[0] >= datos.recientes) return pintarReporte(reportes[k] = reporteLocal(r), r, t, con);
   $('reporte').innerHTML = '<p class="vacio">Preparando el detalle…</p>';
   var base = datos;
   servidor('appReporte', { desde: r[0], hasta: r[1] }, function (x) {
@@ -576,6 +644,28 @@ function pedirReporte(r, t, con) {
     reportes[k] = x;
     if (vista === 'cuentas' && rango(periodo, ancla).join() === k) pintarReporte(x, r, t, con);
   }, function (e) { if (!sinPermiso(e) && base === datos && $('reporte')) $('reporte').innerHTML = '<p class="vacio">' + esc(mensaje(e)) + '</p>'; });
+}
+// La misma cuenta que hace appReporte_ en el servidor, para los días que la app ya tiene.
+function reporteLocal(r) {
+  var x = { platos: [], horas: [], anotados: 0, falta: 0, sobra: 0 }, platos = {};
+  for (var h = 0; h < 24; h++) x.horas.push(0);
+  Object.keys(listas).sort().reverse().forEach(function (d) {
+    if (d < r[0] || d > r[1]) return;
+    listas[d].forEach(function (y) {
+      if (y.personal) return;
+      x.horas[new Date(y.hora - 18000000).getUTCHours()] += y.centimos;
+      if (!y.items.length) return;
+      x.anotados++;
+      y.items.forEach(function (i) {
+        var p = platos[i.nombre] || (platos[i.nombre] = { nombre: i.nombre, cantidad: 0, centimos: 0 });
+        p.cantidad += i.cantidad; p.centimos += i.cantidad * i.centimos;
+      });
+      var resto = y.centimos - sumaDe(y.items);
+      if (resto < 0) x.falta -= resto; else x.sobra += resto;
+    });
+  });
+  x.platos = Object.keys(platos).map(function (n) { return platos[n]; }).sort(function (a, b) { return b.cantidad - a.cantidad || b.centimos - a.centimos; });
+  return x;
 }
 function pintarReporte(x, r, t, con) {
   var mejor = con.slice().sort(function (a, b) { return b.v - a.v; })[0];
@@ -600,17 +690,30 @@ function pintarReporte(x, r, t, con) {
 function buscar() {
   var texto = $('buscado').value.trim(), mio = buscar.n = (buscar.n || 0) + 1;
   if (!texto) { resultados = null; return pintarHallados(); }
-  if (!resultados) $('hallados').innerHTML = '<p class="vacio">Buscando…</p>';
+  var cerca = buscarLocal(texto);
+  if (cerca.length) { resultados = { total: cerca.length, lista: cerca, parcial: true }; pintarHallados(); }
+  else { resultados = null; $('hallados').innerHTML = '<p class="vacio">Buscando…</p>'; }
   servidor('appBuscar', texto, function (r) { if (mio === buscar.n && datos) { resultados = r; pintarHallados(); } }, function (e) {
     if (mio === buscar.n && !sinPermiso(e)) $('hallados').innerHTML = '<p class="vacio">' + esc(mensaje(e)) + '</p>';
   });
+}
+function llano(t) { return String(t).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+// Primero lo que la app ya tiene; enseguida llega la búsqueda completa de la hoja.
+function buscarLocal(texto) {
+  var b = llano(texto), n = b.replace(/^s\/\s*/, '').replace(',', '.'), c = /^\d+(\.\d{1,2})?$/.test(n) ? Math.round(Number(n) * 100) : null, halladas = [];
+  Object.keys(listas).forEach(function (d) {
+    listas[d].forEach(function (y) {
+      if (c !== null ? y.centimos === c || y.codigo === b : llano([y.nombre, y.nota, describir(y.items)].join(' ')).indexOf(b) >= 0) halladas.push(mezclar({}, y));
+    });
+  });
+  return halladas.sort(function (x, y) { return y.hora - x.hora; }).slice(0, 50);
 }
 function pintarHallados() {
   var h = $('hallados');
   if (!resultados) h.innerHTML = '<div class="grupo"><p class="vacio"><b>Verifica un pago</b>Pide al cliente el monto o el código de seguridad de su yapeo y escríbelo aquí. También puedes buscar por nombre o plato.</p></div>';
   else if (!resultados.total) h.innerHTML = '<div class="grupo"><p class="vacio"><b>Sin resultados</b>Ese yapeo no está registrado. Si es reciente, espera unos segundos y revisa también en Yape.</p></div>';
   else {
-    h.innerHTML = '<div class="grupo fotos">' + resultados.lista.map(function (y, i) { return filaYapeo(y, i, true); }).join('') + '</div><p class="pie-grupo">' + (resultados.total > 50 ? 'Los 50 más recientes de ' + resultados.total + ' yapeos.' : cuantos(resultados.total)) + '</p>';
+    h.innerHTML = '<div class="grupo fotos">' + resultados.lista.map(function (y, i) { return filaYapeo(y, i, true); }).join('') + '</div><p class="pie-grupo">' + (resultados.total > 50 ? 'Los 50 más recientes de ' + resultados.total + ' yapeos.' : cuantos(resultados.total) + (resultados.parcial ? ' de estos días, buscando más…' : '')) + '</p>';
     prepararFilas(h, resultados.lista);
   }
 }
@@ -641,8 +744,8 @@ function pintarAjustes() {
   todos('[data-plato]', function (b) { b.onclick = function () { abrirPlato(datos.menu[Number(b.dataset.plato)]); }; });
   todos('[data-quitar]', function (b) {
     b.onclick = function () {
-      b.disabled = true;
-      servidor('appQuitarPersona', { nombre: datos.reglas[Number(b.dataset.quitar)], ver: diaVisto || '' }, function (r) { poner(r); avisar('Sus próximos yapeos contarán como ventas'); }, function (e) { if (!sinPermiso(e)) { b.disabled = false; avisar(mensaje(e)); } });
+      var n = datos.reglas[Number(b.dataset.quitar)];
+      cambiar('appQuitarPersona', { nombre: n, ver: diaVisto || '' }, function () { datos.reglas = datos.reglas.filter(function (x) { return x !== n; }); }, 'Sus próximos yapeos contarán como ventas');
     };
   });
 }
@@ -698,9 +801,17 @@ function abrirPlato(p) {
       if (!(v > 0)) return avisarHoja('Escribe un precio, por ejemplo 12.50');
       var f = $('p-festivo').value.trim() ? precio('p-festivo') : 0;
       if (!(f >= 0)) return avisarHoja('Revisa el precio de domingos y feriados.');
+      nombre = nombre.replace(/\s+/g, ' ').replace(/\+/g, 'y');
+      if (datos.menu.some(function (x) { return x !== p && llano(x.nombre) === llano(nombre); })) return avisarHoja('Ya hay un plato con ese nombre.');
       listo({ original: p ? p.nombre : '', nombre: nombre, centimos: Math.round(v * 100), festivo: Math.round(f * 100) }, 'Plato guardado');
     });
-  function listo(dato, texto) { mandarHoja('appPlato', dato, function (menu) { datos.menu = menu; pedido++; pintar(); avisar(texto); }); }
+  function listo(dato, texto) {
+    cerrarHoja();
+    cambiar('appPlato', dato, function () {
+      var nuevo = { nombre: dato.nombre, centimos: dato.centimos, festivo: dato.festivo }, i = datos.menu.findIndex(function (x) { return x.nombre === dato.original; });
+      if (!dato.nombre) datos.menu.splice(i, 1); else if (i < 0) datos.menu.push(nuevo); else datos.menu[i] = nuevo;
+    }, texto);
+  }
   if (p) $('quitar').onclick = function () { listo({ original: p.nombre }, 'Plato quitado'); };
 }
 
@@ -737,7 +848,12 @@ function elegirClase(f) {
 }
 
 // Busca hasta 3 combinaciones de platos que sumen justo lo pagado, primero las de menos unidades.
+var propuestas = {};
 function proponer(monto, menu) {
+  var k = monto + JSON.stringify(menu);
+  return propuestas[k] || (propuestas[k] = combinar(monto, menu));
+}
+function combinar(monto, menu) {
   var halladas = [], pasos = 0;
   var platos = menu.slice().sort(function (a, b) { return b.centimos - a.centimos; });
   function buscarDesde(desde, quedan, resto, cuenta) {
@@ -786,10 +902,12 @@ function abrirYapeo(y) {
     'Guardar', function () {
       var dato = mezclar(clave(y), { items: personal ? [] : platos.filter(function (p) { return p.cantidad; }), nota: $('nota').value, personal: personal });
       if (personal && $('siempre') && $('siempre').checked !== conRegla) dato.siempre = $('siempre').checked;
-      mandarHoja('appGuardar', dato, function (r) {
-        cambiarHallado(y, { personal: personal, items: dato.items, nota: dato.nota.trim() });
-        poner(r); avisar(personal ? 'Guardado como personal' : 'Yapeo guardado');
-      });
+      cerrarHoja();
+      cambiar('appGuardar', dato, function () {
+        cambiarYapeo(y, { personal: personal, items: dato.items, nota: dato.nota.trim() });
+        if (dato.siempre) datos.reglas.push(y.nombre);
+        if (dato.siempre === false) datos.reglas = datos.reglas.filter(function (n) { return llano(n) !== llano(y.nombre); });
+      }, personal ? 'Guardado como personal' : 'Yapeo guardado');
     });
   function contar() {
     var s = sumaDe(platos);
@@ -811,10 +929,15 @@ function abrirYapeo(y) {
     };
   });
   if (y.manual) $('borrar').onclick = function () {
-    if (this.dataset.seguro) return mandarHoja('appBorrar', clave(y), function (r) {
-      if (resultados) { resultados.lista = resultados.lista.filter(function (x) { return id(x) !== id(y); }); resultados.total--; }
-      poner(r); avisar('Yapeo borrado');
-    });
+    if (this.dataset.seguro) {
+      cerrarHoja();
+      return cambiar('appBorrar', clave(y), function () {
+        function otros(l) { return l.filter(function (x) { return id(x) !== id(y) || x.fila !== y.fila; }); }
+        if (listas[y.dia]) listas[y.dia] = otros(listas[y.dia]);
+        if (resultados) { resultados.lista = otros(resultados.lista); resultados.total--; }
+        sumarDia(y.dia);
+      }, 'Yapeo borrado');
+    }
     this.dataset.seguro = '1'; this.textContent = 'Toca otra vez para borrarlo';
   };
 }
@@ -843,11 +966,12 @@ document.addEventListener('click', function (e) {
   }
 });
 function refrescar() {
-  if (!sesion || document.hidden || $('hoja').open || document.querySelector('.abierto,.moviendo')) return;
+  if (!sesion || document.hidden || pendientes || $('hoja').open || document.querySelector('.abierto,.moviendo')) return;
   cargar(diaVisto);
 }
 setInterval(refrescar, 30000);
 document.addEventListener('visibilitychange', refrescar);
+if (sesion) recuperar();
 pintar();
 cargar(null);
 </script>
