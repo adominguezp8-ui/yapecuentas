@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<title>YapeCuentas</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YapeCuentas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" href="icono-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--fondo:#fff;--panel:#f2f2f7;--hoja:#f2f2f7;--tinta:#000;--suave:#636368;--linea:rgba(60,60,67,.18);--relleno:rgba(118,118,128,.12);--segmento:#fff;--verde:#1d7a3a;--verde-vivo:#34c759;--sobre:#fff;--verde-bg:rgba(52,199,89,.15);--indigo:#4b49c6;--indigo-bg:rgba(88,86,214,.13);--naranja:#b23c00;--naranja-bg:rgba(255,149,0,.16);--rojo:#c9190f;--barra:rgba(255,255,255,.76);--borde:rgba(255,255,255,.7);--sombra:0 8px 30px rgba(0,0,0,.13);color-scheme:light dark}
+dialog{--panel:#fff}
+@media (prefers-color-scheme:dark){:root{--fondo:#000;--panel:#1c1c1e;--hoja:#1c1c1e;--tinta:#fff;--suave:#a1a1a8;--linea:rgba(84,84,88,.6);--relleno:rgba(118,118,128,.26);--segmento:#636366;--verde:#30d158;--verde-vivo:#30d158;--sobre:#002b0c;--verde-bg:rgba(48,209,88,.18);--indigo:#a5a3ff;--indigo-bg:rgba(125,122,255,.22);--naranja:#ffb340;--naranja-bg:rgba(255,159,10,.2);--rojo:#ff6961;--barra:rgba(40,40,43,.78);--borde:rgba(255,255,255,.12);--sombra:0 8px 30px rgba(0,0,0,.6)}dialog{--panel:#2c2c2e}}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:active{opacity:.55}
+button:disabled{opacity:.35;cursor:default}
+a{color:var(--verde);text-decoration:none}
+:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+main{max-width:600px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(116px + env(safe-area-inset-bottom))}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.num{font-variant-numeric:tabular-nums}
+.titulo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:6px 0 14px}
+.titulo h1{margin:0;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.titulo p{margin:2px 0 0;color:var(--suave)}
+.mayus::first-letter{text-transform:uppercase}
+.redondos{display:flex;gap:8px}
+.redondo{width:44px;height:44px;border-radius:50%;background:var(--panel);color:var(--verde);display:grid;place-items:center;flex:none}
+.redondo svg{width:20px;height:20px;stroke-width:2.4}
+.tarjeta{background:var(--panel);border-radius:22px;padding:18px;margin-bottom:16px}
+.total>span{color:var(--suave);font-size:15px;font-weight:600}
+.total b{display:block;font-size:46px;line-height:1.12;letter-spacing:-.03em;font-weight:700;white-space:nowrap}
+.total p{margin:4px 0 0;color:var(--suave)}
+.total .aparte{margin-top:12px;padding-top:12px;border-top:.5px solid var(--linea);color:var(--indigo);font-size:15px;font-weight:600}
+.sube{color:var(--verde);font-weight:600}
+.baja{color:var(--naranja);font-weight:600}
+.segmentos{display:flex;background:var(--relleno);border-radius:12px;padding:3px;margin-bottom:16px}
+.segmentos button{flex:1;min-height:38px;border-radius:9px;font-size:15px;font-weight:500;padding:0 4px;white-space:nowrap}
+.segmentos button[aria-pressed=true]{background:var(--segmento);font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.grupo{background:var(--panel);border-radius:22px;overflow:hidden;margin-bottom:8px}
+.grupo>*{position:relative}
+.grupo>*+*::before{content:"";position:absolute;z-index:1;top:0;left:18px;right:0;height:.5px;background:var(--linea)}
+.grupo.fotos>*+*::before{left:72px}
+h2{font-size:20px;letter-spacing:-.01em;margin:26px 4px 10px}
+.pie-grupo{color:var(--suave);font-size:14px;margin:0 18px 20px}
+.desliza{overflow:hidden}
+.desliza>.tapa{position:relative;display:flow-root;background:var(--panel);transition:transform .3s cubic-bezier(.2,.9,.3,1);touch-action:pan-y}
+.desliza.moviendo>.tapa{transition:none}
+.desliza.nuevo>.tapa{animation:nuevo 5s}
+@keyframes nuevo{0%,60%{background:color-mix(in srgb,var(--verde-vivo) 22%,var(--panel))}}
+.lado{position:absolute;top:0;right:0;bottom:0;width:120px;background:#5856d6;color:#fff;font-size:15px;font-weight:600;visibility:hidden}
+.lado.rest{background:#1d7a3a}
+.moviendo .lado,.abierto .lado{visibility:visible}
+.yapeo{display:grid;grid-template-columns:42px 1fr auto;column-gap:12px;align-items:center;width:100%;text-align:left;padding:12px 18px 12px 18px}
+.foto{width:42px;height:42px;border-radius:50%;background:var(--verde-bg);color:var(--verde);display:grid;place-items:center;font-weight:600;font-size:16px}
+.personal .foto{background:var(--indigo-bg);color:var(--indigo)}
+.yapeo strong{display:block;font-weight:600;overflow-wrap:anywhere}
+.yapeo small{display:block;color:var(--suave);font-size:15px;overflow-wrap:anywhere}
+.yapeo .derecha{text-align:right;white-space:nowrap}
+.yapeo .derecha b{font-size:18px;font-weight:600}
+.marca{display:inline-block;font-size:14px;font-weight:600;border-radius:7px;padding:2px 8px;margin-top:4px}
+.ok{background:var(--verde-bg);color:var(--verde)}
+.mal{background:var(--naranja-bg);color:var(--naranja)}
+.pers{background:var(--indigo-bg);color:var(--indigo)}
+.rapido{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 18px 12px 72px;padding:4px 4px 4px 14px;border-radius:14px;background:var(--relleno);font-size:15px}
+.rapido button{min-height:40px;border-radius:11px;padding:0 14px;background:var(--verde);color:var(--sobre);font-weight:600;flex:none}
+.vacio{margin:0;padding:34px 24px;text-align:center;color:var(--suave)}
+.vacio b{display:block;color:var(--tinta);font-size:19px;margin-bottom:4px}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:10px 18px;text-align:left;color:var(--tinta)}
+.fila small{display:block;color:var(--suave);font-size:15px}
+.fila>b,.fila>.valor{font-weight:600;white-space:nowrap}
+.fila.accion{color:var(--verde);font-weight:500}
+.fila.rojo{color:var(--rojo);justify-content:center}
+.fila svg{width:9px;height:16px;color:var(--suave);opacity:.6;flex:none}
+.fila .final{display:flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap}
+.crece{flex:1;min-width:0;overflow-wrap:anywhere}
+.medida{display:block;height:6px;border-radius:3px;background:var(--relleno);margin-top:7px;overflow:hidden}
+.medida i{display:block;height:100%;border-radius:3px;background:var(--verde-vivo)}
+.barras{display:flex;align-items:flex-end;gap:3px;height:140px}
+.barras button,.barras span{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;min-width:0}
+.barras button:disabled{opacity:1}
+.barras i{display:block;width:100%;max-width:34px;border-radius:5px 5px 2px 2px;background:var(--verde-vivo);opacity:.45}
+.barras .mejor i{opacity:1}
+.ejes{display:flex;gap:3px;color:var(--suave);font-size:13px;margin-top:6px}
+.ejes span{flex:1;min-width:0;white-space:nowrap;display:flex;justify-content:center}
+.pares{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.pares .tarjeta{margin:0;padding:14px 16px}
+.pares span{color:var(--suave);font-size:15px}
+.pares b{display:block;font-size:22px;letter-spacing:-.01em}
+.pares small{color:var(--suave);font-size:14px}
+.boton{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:16px;background:var(--verde);color:var(--sobre);font-weight:600;padding:10px 16px;text-align:center}
+.boton.claro{background:var(--verde-bg);color:var(--verde);margin-top:16px}
+.boton svg{width:20px;height:20px}
+.tabs{position:fixed;z-index:2;left:16px;right:16px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;padding:5px;border-radius:32px;background:var(--barra);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:.5px solid var(--borde);box-shadow:var(--sombra)}
+.tabs button{flex:1;min-height:54px;border-radius:27px;font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.tabs svg{width:24px;height:24px}
+.tabs button[aria-current=page]{color:var(--verde);background:var(--relleno)}
+.buscador{display:flex;align-items:center;gap:8px;background:var(--relleno);border-radius:14px;padding:0 12px;margin-bottom:16px;color:var(--suave)}
+.buscador svg{width:19px;height:19px;flex:none}
+.buscador input{flex:1;min-width:0;border:0;background:none;min-height:46px;color:var(--tinta);outline:0;-webkit-appearance:none;appearance:none}
+.buscador:focus-within{outline:3px solid var(--verde)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;max-height:93vh;max-height:93dvh;background:var(--hoja);color:var(--tinta);border-radius:30px 30px 0 0;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column;animation:subir .38s cubic-bezier(.2,.9,.25,1)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+@keyframes subir{from{transform:translateY(100%)}}
+.cab{position:relative;padding:22px 64px 12px;text-align:center;touch-action:none}
+.cab::before{content:"";position:absolute;top:7px;left:50%;margin-left:-18px;width:36px;height:5px;border-radius:3px;background:var(--suave);opacity:.45}
+.cab h3{margin:0;font-size:19px}
+.cab b{display:block;font-size:38px;letter-spacing:-.03em;line-height:1.15}
+.cab p{margin:0;color:var(--suave);font-size:15px}
+.cab p strong{display:block;color:var(--tinta);font-size:18px;font-weight:600}
+.cab .redondo{position:absolute;right:14px;top:16px;background:var(--relleno);color:var(--tinta)}
+.cuerpo{overflow-y:auto;padding:4px 16px 16px;flex:1;min-height:0;overscroll-behavior:contain}
+.pie{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:.5px solid var(--linea)}
+.suma{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 4px 10px;min-height:30px}
+.suma .marca{margin:0;font-size:15px}
+.subt{color:var(--suave);font-size:15px;margin:14px 18px 8px}
+.paso{display:flex;align-items:center;background:var(--relleno);border-radius:12px;flex:none}
+.paso button{width:46px;height:42px;font-size:24px;line-height:1;font-weight:500}
+.paso span{min-width:24px;text-align:center;font-weight:600}
+.campo{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 18px}
+.campo span{flex:none;min-width:76px}
+.campo input{flex:1;min-width:0;border:0;background:none;text-align:right;min-height:44px;outline:0;-webkit-appearance:none;appearance:none}
+.campo:focus-within{box-shadow:inset 0 0 0 3px var(--verde);border-radius:14px}
+.cambio{-webkit-appearance:none;appearance:none;width:52px;height:32px;border-radius:16px;background:var(--relleno);position:relative;flex:none;margin:0;transition:background .2s;cursor:pointer}
+.cambio::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.2,.9,.3,1)}
+.cambio:checked{background:#5856d6}
+.cambio.verde:checked{background:var(--verde-vivo)}
+.cambio:checked::after{transform:translateX(20px)}
+.entrada{max-width:400px;margin:0 auto;padding-top:9vh;text-align:center}
+.entrada img{width:96px;height:96px;border-radius:22px;box-shadow:var(--sombra)}
+.entrada h1{font-size:30px;letter-spacing:-.02em;margin:18px 0 6px}
+.entrada p{color:var(--suave);margin:0 0 20px}
+.entrada .campo{background:var(--panel);border-radius:16px;margin-bottom:12px}
+.entrada .campo input{text-align:center}
+.entrada #codigo{font-size:28px;letter-spacing:.3em;font-weight:600}
+.entrada .otro{min-height:48px;color:var(--verde);font-weight:500;padding:0 12px;margin-top:6px}
+.instalar{background:var(--verde-bg);border-radius:16px;padding:14px 16px;margin-top:24px;font-size:15px}
+#aviso{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--barra);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);border:.5px solid var(--borde);box-shadow:var(--sombra);border-radius:20px;padding:6px 18px;min-height:50px;font-weight:500}
+#aviso button{color:var(--verde);font-weight:600;min-height:44px}
+.fallo{background:var(--naranja-bg);color:var(--naranja);border-radius:16px;padding:12px 16px;margin-bottom:14px;font-weight:500}
+.fallo a{color:inherit;text-decoration:underline;display:inline-block;padding:8px 0}
+@media (prefers-reduced-motion:reduce){*,::before,::after,::backdrop{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="fallo" class="fallo" role="alert" hidden></div>
+  <section id="v-entrar" class="entrada" hidden></section>
+  <section id="v-dia"></section>
+  <section id="v-cuentas" hidden></section>
+  <section id="v-buscar" hidden>
+    <div class="titulo"><h1>Buscar</h1></div>
+    <label class="buscador"><svg viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg><input id="buscado" type="search" placeholder="Monto, código o nombre" aria-label="Buscar yapeos" autocomplete="off" autocorrect="off" enterkeyhint="search"></label>
+    <div id="hallados" aria-live="polite"></div>
+  </section>
+  <section id="v-ajustes" hidden></section>
+</main>
+<nav class="tabs" aria-label="Secciones">
+  <button data-vista="dia" aria-current="page"><svg viewBox="0 0 24 24"><path d="M5 3.5h14v17l-2.4-1.6L14.300 20.500 12 18.900l-2.300 1.600-2.300-1.600L5 20.500zM9 8.500h6M9 12.500h6"/></svg>Yapeos</button>
+  <button data-vista="cuentas"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20V9"/></svg>Cuentas</button>
+  <button data-vista="buscar"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5 5"/></svg>Buscar</button>
+  <button data-vista="ajustes"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg>Ajustes</button>
+</nav>
+<dialog id="hoja"></dialog>
+<div id="aviso" role="status" hidden></div>
+<script>
+var SERVIDOR = 'https://script.google.com/macros/s/AKfycbzs6qP-9XNR4lhvGY9HaISsNFQwesIvDdTnIMY15lfXjggKI9Oa7-PlQVJnP05dsWbFqg/exec';
+var sesion = null;
+try { sesion = localStorage.getItem('sesion'); } catch (e) {}
+var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+var DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+var VISTAS = ['dia', 'cuentas', 'buscar', 'ajustes'];
+var ICONO = {
+  izq: '<svg viewBox="0 0 20 20"><path d="M12.500 4 6.500 10l6 6"/></svg>',
+  der: '<svg viewBox="0 0 20 20"><path d="m7.500 4 6 6-6 6"/></svg>',
+  mas: '<svg viewBox="0 0 20 20"><path d="M10 3.500v13M3.500 10h13"/></svg>',
+  cerrar: '<svg viewBox="0 0 20 20"><path d="m5 5 10 10M15 5 5 15"/></svg>',
+  sigue: '<svg viewBox="0 0 9 16"><path d="m1.500 1.500 6 6.500-6 6.500"/></svg>',
+  enviar: '<svg viewBox="0 0 20 20"><path d="M10 12.500V2.500M6.500 5.500 10 2.200l3.500 3.300M5.500 9H4v8.500h12V9h-1.500"/></svg>'
+};
+var datos = null, vista = 'dia', diaVisto = null, filtro = 'restaurante', nuevos = {}, pedido = 0, ocupado = false;
+var periodo = 'semana', ancla = null, reportes = {}, resultados = null;
+
+function $(id) { return document.getElementById(id); }
+function todos(sel, f, raiz) { (raiz || document).querySelectorAll(sel).forEach(f); }
+function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function alzar(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+function soles(c) {
+  var p = (Math.abs(c) / 100).toFixed(2).split('.');
+  return 'S/ ' + p[0].replace(/(.)(?=(...)+$)/g, '$1,') + '.' + p[1];
+}
+function cuantos(n) { return n + (n === 1 ? ' yapeo' : ' yapeos'); }
+function dos(n) { return (n < 10 ? '0' : '') + n; }
+function hora(ms) {
+  var f = new Date(ms - 18000000), h = f.getUTCHours();
+  return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' a. m.' : ' p. m.');
+}
+function enPunto(h) { return (h % 12 || 12) + (h < 12 ? ' a. m.' : ' p. m.'); }
+function fecha(d) { return new Date(d + 'T00:00:00Z'); }
+function iso(f) { return f.toISOString().slice(0, 10); }
+function mover(d, n) { var f = fecha(d); f.setUTCDate(f.getUTCDate() + n); return iso(f); }
+function lunes(d) { return mover(d, -((fecha(d).getUTCDay() + 6) % 7)); }
+function semanal(d) { return DIAS[fecha(d).getUTCDay()]; }
+function corta(d) { return Number(d.slice(8)) + ' de ' + MESES[Number(d.slice(5, 7)) - 1]; }
+function larga(d) { return semanal(d) + ' ' + corta(d) + (d.slice(0, 4) === datos.hoy.slice(0, 4) ? '' : ' de ' + d.slice(0, 4)); }
+function relativo(d) { return d === datos.hoy ? 'Hoy' : d === mover(datos.hoy, -1) ? 'Ayer' : alzar(semanal(d)); }
+function id(y) { return y.hora + '-' + y.centimos + '-' + y.codigo; }
+function clave(y) { return { fila: y.fila, hora: y.hora, centimos: y.centimos, codigo: y.codigo, ver: diaVisto || '' }; }
+function mezclar(a, b) { Object.keys(b).forEach(function (k) { a[k] = b[k]; }); return a; }
+function delDia(d) { return datos.dias[d] || [0, 0, 0, 0]; }
+// Feriados nacionales del Perú. Jueves y Viernes Santo se calculan a partir de la Pascua.
+var FERIADOS = { '01-01': 'Año Nuevo', '05-01': 'Día del Trabajo', '06-07': 'Día de la Bandera', '06-29': 'San Pedro y San Pablo', '07-23': 'Día de la Fuerza Aérea', '07-28': 'Fiestas Patrias', '07-29': 'Fiestas Patrias', '08-06': 'Batalla de Junín', '08-30': 'Santa Rosa de Lima', '10-08': 'Combate de Angamos', '11-01': 'Todos los Santos', '12-08': 'Inmaculada Concepción', '12-09': 'Batalla de Ayacucho', '12-25': 'Navidad' };
+function pascua(a) {
+  var c = Math.floor(a / 100), g = a % 19, h = (c - Math.floor(c / 4) - Math.floor((8 * c + 13) / 25) + 19 * g + 15) % 30;
+  h -= Math.floor(h / 28) * (1 - Math.floor(29 / (h + 1)) * Math.floor((21 - g) / 11));
+  var l = h - (a + Math.floor(a / 4) + h + 2 - c + Math.floor(c / 4)) % 7, mes = 3 + Math.floor((l + 40) / 44);
+  return a + '-' + dos(mes) + '-' + dos(l + 28 - 31 * Math.floor(mes / 4));
+}
+function motivoFestivo(d) {
+  var p = pascua(Number(d.slice(0, 4)));
+  return FERIADOS[d.slice(5)] || (d === mover(p, -3) ? 'Jueves Santo' : d === mover(p, -2) ? 'Viernes Santo' : fecha(d).getUTCDay() ? '' : 'Domingo');
+}
+function esFestivo(d) { return d in datos.especiales ? datos.especiales[d] : Boolean(motivoFestivo(d)); }
+function menuDe(d) {
+  var f = esFestivo(d);
+  return datos.menu.map(function (p) { return { nombre: p.nombre, centimos: f && p.festivo || p.centimos }; });
+}
+function sumaDe(items) { return items.reduce(function (s, i) { return s + i.cantidad * i.centimos; }, 0); }
+function describir(items) { return items.map(function (i) { return i.cantidad + ' ' + i.nombre; }).join(', '); }
+function redondo(accion, icono, texto, no) { return '<button class="redondo" data-accion="' + accion + '" aria-label="' + texto + '"' + (no ? ' disabled' : '') + '>' + ICONO[icono] + '</button>'; }
+function segmentos(nombre, opciones, elegida) {
+  return '<div class="segmentos" role="group">' + opciones.map(function (o) {
+    return '<button data-' + nombre + '="' + o[0] + '" aria-pressed="' + (o[0] === elegida) + '">' + o[1] + '</button>';
+  }).join('') + '</div>';
+}
+
+/* Conexión con la hoja */
+function servidor(nombre, dato, bien, mal) {
+  var corte = new AbortController(), reloj = setTimeout(function () { corte.abort(); }, 40000), mia = sesion;
+  // Sin encabezados propios: así el navegador no pide un permiso previo que Apps Script no responde.
+  fetch(SERVIDOR, { method: 'POST', credentials: 'omit', signal: corte.signal, body: JSON.stringify({ accion: nombre, dato: dato, sesion: mia }) })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function (r) { return r; }, function () { return { ok: false, error: '' }; })
+    .then(function (r) {
+      clearTimeout(reloj);
+      if (mia !== sesion) return;
+      if (r.ok) bien(r.dato); else mal(new Error(r.error));
+    });
+}
+function mensaje(e) {
+  var t = String(e && e.message || '').replace(/^(Error|Exception): */, '');
+  return t && t.length < 90 ? t : 'No hay conexión con la hoja. Revisa el internet.';
+}
+function avisar(texto, accion, hacer) {
+  var a = $('aviso');
+  a.innerHTML = '<span>' + esc(texto) + '</span>' + (accion ? '<button>' + accion + '</button>' : '');
+  if (accion) a.querySelector('button').onclick = function () { a.hidden = true; hacer(); };
+  a.hidden = false;
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(function () { a.hidden = true; }, accion ? 7000 : 4000);
+}
+// Sin sesión no debe quedar a la vista nada de lo que se leyó antes.
+function sinPermiso(e) {
+  if (!/SIN_SESION/.test(String(e && e.message))) return false;
+  cerrarSesion('Tu sesión terminó. Vuelve a entrar con tu correo.');
+  return true;
+}
+function guardarSesion(valor) {
+  sesion = valor;
+  try { if (valor) localStorage.setItem('sesion', valor); else localStorage.removeItem('sesion'); } catch (e) {}
+}
+function cerrarSesion(texto) {
+  guardarSesion(null);
+  pedido++; datos = null; resultados = null; reportes = {}; diaVisto = null; ancla = null; vista = 'dia'; filtro = 'restaurante';
+  ocupado = false;
+  if ($('hoja').open) $('hoja').close();
+  $('hoja').innerHTML = ''; $('hallados').innerHTML = ''; $('buscado').value = ''; $('aviso').hidden = true; $('fallo').hidden = true;
+  ['v-dia', 'v-cuentas', 'v-ajustes'].forEach(function (v) { $(v).innerHTML = ''; });
+  pintar();
+  if (texto) falloEntrada(texto);
+}
+
+/* Entrar con un código enviado al correo */
+function falloEntrada(texto) { $('entrada-fallo').textContent = texto; $('entrada-fallo').hidden = !texto; }
+function pintarEntrada(correo) {
+  var instalada = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  $('v-entrar').innerHTML = '<img src="icono-180.png" alt=""><h1>YapeCuentas</h1><p>' + (correo ? 'Si ' + esc(correo) + ' tiene acceso, le llegará un código en un momento. Revisa también Spam.' : 'Escribe tu Gmail autorizado y te enviaremos un código para entrar.') + '</p>' +
+    '<div class="fallo" id="entrada-fallo" role="alert" hidden></div><form novalidate>' +
+    (correo ? '<label class="campo"><input id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000000" aria-label="Código de 6 números"></label>'
+      : '<label class="campo"><input id="correo" type="email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="tu.correo@gmail.com" aria-label="Correo"></label>') +
+    '<button class="boton">' + (correo ? 'Entrar' : 'Enviar código') + '</button></form>' +
+    (correo ? '<button class="otro" id="otro">Pedir otro código o usar otro correo</button>' : '') +
+    (correo || instalada ? '' : '<div class="instalar">En iPhone, agrega primero la app: en Safari toca <b>Compartir</b> y luego <b>Agregar a inicio</b>. Después ábrela desde el ícono y entra ahí.</div>');
+  var boton = $('v-entrar').querySelector('.boton'), texto = boton.textContent;
+  function esperar(si) { boton.disabled = si; boton.textContent = si ? 'Un momento…' : texto; }
+  if (correo) { $('otro').onclick = function () { pintarEntrada(); }; $('codigo').focus(); }
+  $('v-entrar').querySelector('form').onsubmit = function (e) {
+    e.preventDefault();
+    if (boton.disabled) return;
+    falloEntrada('');
+    if (!correo) {
+      var c = $('correo').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return falloEntrada('Escribe tu correo completo.');
+      esperar(true);
+      return servidor('codigo', { correo: c }, function () { pintarEntrada(c); }, function (x) { esperar(false); falloEntrada(mensaje(x)); });
+    }
+    var n = $('codigo').value.replace(/\D/g, '');
+    if (n.length !== 6) return falloEntrada('El código tiene 6 números.');
+    esperar(true);
+    servidor('entrar', { correo: correo, codigo: n }, function (r) { guardarSesion(r.sesion); $('v-entrar').innerHTML = ''; pintar(); cargar(null); }, function (x) { esperar(false); falloEntrada(mensaje(x)); });
+  };
+}
+function cargar(dia) {
+  if (!sesion) return;
+  var mio = ++pedido;
+  servidor('appCargar', dia || '', function (r) {
+    if (mio === pedido) recibir(r);
+  }, function (e) {
+    if (mio !== pedido || sinPermiso(e)) return;
+    $('fallo').hidden = false;
+    $('fallo').textContent = mensaje(e) + (datos ? ' Se muestran los últimos datos leídos.' : ' Se volverá a intentar solo.');
+    if (!datos) $('v-dia').innerHTML = '';
+  });
+}
+function recibir(r) {
+  $('fallo').hidden = true;
+  if (datos && JSON.stringify(datos) === JSON.stringify(r)) return;
+  nuevos = {};
+  if (datos && datos.dia === r.dia) {
+    var antes = {};
+    datos.lista.forEach(function (y) { antes[id(y)] = 1; });
+    var llegaron = r.lista.filter(function (y) { return !antes[id(y)] && !y.manual; });
+    llegaron.forEach(function (y) { nuevos[id(y)] = 1; });
+    if (llegaron.length) avisar(llegaron.length === 1 ? soles(llegaron[0].centimos) + ' de ' + (llegaron[0].nombre || 'alguien') : llegaron.length + ' yapeos nuevos');
+  }
+  poner(r);
+}
+function poner(r) {
+  pedido++;
+  if (!ancla || datos && ancla === datos.hoy) ancla = r.hoy;
+  datos = r; reportes = {};
+  pintar();
+  nuevos = {};
+}
+function pintar() {
+  document.querySelector('.tabs').hidden = !sesion;
+  $('v-entrar').hidden = Boolean(sesion);
+  if (!sesion) { VISTAS.forEach(function (v) { $('v-' + v).hidden = true; }); if (!$('v-entrar').innerHTML) pintarEntrada(); return; }
+  VISTAS.forEach(function (v) { $('v-' + v).hidden = v !== vista; });
+  todos('[data-vista]', function (b) {
+    if (b.dataset.vista === vista) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  if (!datos) { if ($('fallo').hidden) $('v-dia').innerHTML = '<p class="vacio">Leyendo los yapeos…</p>'; return; }
+  if (vista === 'dia') pintarDia();
+  if (vista === 'cuentas') pintarCuentas();
+  if (vista === 'buscar') pintarHallados();
+  if (vista === 'ajustes') pintarAjustes();
+}
+
+/* Yapeos del día */
+function marcaDe(pagado, consumido) {
+  var d = pagado - consumido;
+  return d ? '<span class="marca mal num">' + (d < 0 ? 'Falta ' : 'Sobra ') + soles(d) + '</span>' : '<span class="marca ok">Cuadra</span>';
+}
+function siglas(n) {
+  var p = n.split(' ').filter(Boolean);
+  return p.length ? (p[0][0] + (p[1] ? p[1][0] : '')).toUpperCase() : '?';
+}
+function filaYapeo(y, i, conFecha) {
+  var detalle = [describir(y.items), y.nota].filter(Boolean).join('. ');
+  var marca = y.personal ? '<span class="marca pers">Personal</span>' : y.items.length ? marcaDe(y.centimos, sumaDe(y.items)) : '';
+  var idea = y.personal || y.items.length || y.nota || conFecha ? null : ideaClara(y);
+  return '<div class="desliza' + (y.personal ? ' personal' : '') + (nuevos[id(y)] ? ' nuevo' : '') + '" data-desliza="' + i + '">' +
+    '<button class="lado' + (y.personal ? ' rest' : '') + '" data-tipo="' + i + '" tabindex="-1" aria-hidden="true">' + (y.personal ? 'Restaurante' : 'Personal') + '</button>' +
+    '<div class="tapa"><button class="yapeo" data-yapeo="' + i + '"><span class="foto" aria-hidden="true">' + esc(siglas(y.nombre)) + '</span><span><strong>' + esc(y.nombre || 'Sin nombre') + '</strong><small>' +
+    esc(detalle || (y.manual ? 'Agregado a mano' : y.codigo ? 'Código ' + y.codigo : 'Sin código')) + '</small>' + marca + '</span><span class="derecha num"><b>' + soles(y.centimos) + '</b><small>' + (conFecha ? relativo(y.dia) + ' ' + Number(y.dia.slice(8)) + '/' + y.dia.slice(5, 7) + '<br>' : '') + hora(y.hora) + '</small></span></button>' +
+    (idea ? '<div class="rapido"><span>¿' + esc(describir(idea)) + '?</span><button data-confirmar="' + i + '">Sí, anotar</button></div>' : '') + '</div></div>';
+}
+function pintarDia() {
+  var d = datos.dia, t = delDia(d);
+  var lista = datos.lista.filter(function (y) { return filtro === 'todos' || y.personal === (filtro === 'personales'); });
+  var ventas = datos.lista.filter(function (y) { return !y.personal; });
+  var sin = ventas.filter(function (y) { return !y.items.length && !y.nota; }).length;
+  $('v-dia').innerHTML =
+    '<div class="titulo"><div><h1>' + relativo(d) + '</h1><p class="mayus">' + (d === datos.hoy || d === mover(datos.hoy, -1) ? larga(d) : corta(d) + (d.slice(0, 4) === datos.hoy.slice(0, 4) ? '' : ' de ' + d.slice(0, 4))) + '</p></div><div class="redondos">' +
+    redondo('dia-antes', 'izq', 'Día anterior') + redondo('dia-despues', 'der', 'Día siguiente', d >= datos.hoy) + redondo('agregar', 'mas', 'Agregar yapeo a mano') + '</div></div>' +
+    '<div class="tarjeta total"><span>Ventas por Yape</span><b class="num">' + soles(t[0]) + '</b><p>' + cuantos(t[1]) + (sin ? ', ' + sin + ' sin consumo anotado' : '') + '</p>' +
+    (t[3] ? '<p class="aparte num">' + soles(t[2]) + ' en ' + t[3] + (t[3] === 1 ? ' personal' : ' personales') + ', fuera de las ventas</p>' : '') + '</div>' +
+    (datos.menu.some(function (p) { return p.festivo; }) ? '<div class="grupo" style="margin-bottom:16px"><label class="fila"><span class="crece">Precios de domingo y feriado<small>' + (d in datos.especiales ? 'Cambiado a mano' : motivoFestivo(d) || 'Día normal') + '</small></span><input type="checkbox" class="cambio verde" id="festivo"' + (esFestivo(d) ? ' checked' : '') + '></label></div>' : '') +
+    segmentos('filtro', [['restaurante', 'Restaurante'], ['personales', 'Personales'], ['todos', 'Todos']], filtro) +
+    (lista.length ? '<div class="grupo fotos">' + lista.map(function (y) { return filaYapeo(y, datos.lista.indexOf(y)); }).join('') + '</div><p class="pie-grupo">Desliza un yapeo a la izquierda para ' + (filtro === 'personales' ? 'devolverlo al restaurante.' : 'marcarlo como personal.') + '</p>'
+      : '<div class="grupo"><p class="vacio">' + (filtro === 'personales' ? '<b>Sin yapeos personales</b>Los que marques como personales aparecerán aquí.' : d === datos.hoy ? '<b>Todavía no hay yapeos</b>Aparecerán aquí solos cuando lleguen.' : '<b>Sin yapeos</b>No se registró ninguno este día.') + '</p></div>') +
+    (ventas.length ? enlaceResumen(larga(d), t, platosDe(ventas), ventas.reduce(function (s, y) { return s + (y.items.length ? Math.max(0, sumaDe(y.items) - y.centimos) : 0); }, 0)) : '');
+  prepararFilas($('v-dia'), datos.lista);
+  if ($('festivo')) $('festivo').onchange = function () {
+    var v = this.checked, dato = { dia: d, ver: diaVisto || '' };
+    if (v !== Boolean(motivoFestivo(d))) dato.festivo = v;
+    this.disabled = true;
+    servidor('appDia', dato, function (r) { poner(r); avisar(v ? 'Este día usa precios de domingo y feriado' : 'Este día usa los precios normales'); }, function (e) { if (!sinPermiso(e)) { pintar(); avisar(mensaje(e)); } });
+  };
+}
+function platosDe(lista) {
+  var p = {};
+  lista.forEach(function (y) { y.items.forEach(function (i) { p[i.nombre] = (p[i.nombre] || 0) + i.cantidad; }); });
+  return Object.keys(p).map(function (n) { return { nombre: n, cantidad: p[n] }; }).sort(function (a, b) { return b.cantidad - a.cantidad; });
+}
+function enlaceResumen(titulo, t, platos, falta) {
+  var lineas = ['*Ventas por Yape*', alzar(titulo), '', 'Total: *' + soles(t[0]) + '*', cuantos(t[1])];
+  if (platos.length) lineas.push('', 'Consumo anotado:', platos.slice(0, 12).map(function (p) { return p.cantidad + ' ' + p.nombre; }).join('\n'));
+  if (falta) lineas.push('', 'Falta cobrar: ' + soles(falta));
+  return '<a class="boton claro" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(lineas.join('\n')) + '">' + ICONO.enviar + 'Enviar resumen por WhatsApp</a>';
+}
+function irADia(d) {
+  diaVisto = d >= datos.hoy ? null : d;
+  vista = 'dia';
+  pintar();
+  $('v-dia').style.opacity = '.45';
+  var mio = ++pedido;
+  servidor('appCargar', diaVisto || '', function (r) {
+    $('v-dia').style.opacity = '';
+    if (mio === pedido) recibir(r);
+  }, function (e) {
+    $('v-dia').style.opacity = '';
+    if (mio !== pedido || sinPermiso(e)) return;
+    diaVisto = datos.dia === datos.hoy ? null : datos.dia;
+    avisar(mensaje(e));
+  });
+  scrollTo(0, 0);
+}
+
+/* Deslizar una fila para cambiar el tipo. En la ficha está la misma opción. */
+function prepararFilas(raiz, lista) {
+  todos('[data-yapeo]', function (b) { b.onclick = function () { abrirYapeo(lista[Number(b.dataset.yapeo)]); }; }, raiz);
+  todos('[data-tipo]', function (b) { b.onclick = function () { cambiarTipo(lista[Number(b.dataset.tipo)]); }; }, raiz);
+  todos('[data-confirmar]', function (b) {
+    b.onclick = function () {
+      var y = lista[Number(b.dataset.confirmar)];
+      b.disabled = true; b.textContent = 'Anotando…';
+      servidor('appGuardar', mezclar(clave(y), { items: ideaClara(y), nota: '', personal: false }), function (r) { poner(r); avisar('Consumo anotado'); }, function (e) { if (!sinPermiso(e)) { pintar(); avisar(mensaje(e)); } });
+    };
+  }, raiz);
+  todos('[data-desliza]', function (f) {
+    var tapa = f.querySelector('.tapa'), x0 = 0, y0 = 0, base = 0, dx = 0, activo = false, deslizo = false;
+    function dejar(x) {
+      f.classList.remove('moviendo');
+      f.classList.toggle('abierto', x < 0);
+      tapa.style.transform = x ? 'translateX(' + x + 'px)' : '';
+    }
+    tapa.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      todos('.abierto', function (o) { if (o !== f) { o.classList.remove('abierto'); o.querySelector('.tapa').style.transform = ''; } });
+      x0 = e.clientX; y0 = e.clientY; base = f.classList.contains('abierto') ? -120 : 0; dx = base; activo = true; deslizo = false;
+    });
+    tapa.addEventListener('pointermove', function (e) {
+      if (!activo) return;
+      var mx = e.clientX - x0;
+      if (!deslizo) {
+        if (Math.abs(mx) < 10 || Math.abs(mx) < Math.abs(e.clientY - y0)) return;
+        deslizo = true; f.classList.add('moviendo');
+        try { tapa.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      dx = Math.min(0, Math.max(-150, base + mx));
+      tapa.style.transform = 'translateX(' + dx + 'px)';
+    });
+    function soltar() { if (activo && deslizo) dejar(dx < -55 ? -120 : 0); activo = false; }
+    tapa.addEventListener('pointerup', soltar);
+    tapa.addEventListener('pointercancel', soltar);
+    tapa.addEventListener('click', function (e) {
+      if (deslizo || f.classList.contains('abierto')) { e.stopPropagation(); e.preventDefault(); if (!deslizo) dejar(0); deslizo = false; }
+    }, true);
+  }, raiz);
+}
+function cambiarTipo(y) {
+  var personal = !y.personal;
+  function mandar(valor, luego) {
+    servidor('appTipo', mezclar(clave(y), { personal: valor }), function (r) { cambiarHallado(y, { personal: valor }); poner(r); luego(); }, function (e) { if (!sinPermiso(e)) { pintar(); avisar(mensaje(e)); } });
+  }
+  avisar(personal ? 'Marcando como personal…' : 'Pasando al restaurante…');
+  mandar(personal, function () {
+    avisar(personal ? 'Marcado como personal' : 'Pasado al restaurante', 'Deshacer', function () { mandar(!personal, function () { avisar('Se deshizo el cambio'); }); });
+  });
+}
+function cambiarHallado(y, cambio) {
+  if (resultados) resultados.lista.forEach(function (x) { if (id(x) === id(y)) mezclar(x, cambio); });
+}
+
+/* Cuentas */
+function rango(p, d) {
+  if (p === 'semana') { var l = lunes(d); return [l, mover(l, 6)]; }
+  if (p === 'mes') { var f = fecha(d.slice(0, 7) + '-01'); f.setUTCMonth(f.getUTCMonth() + 1); f.setUTCDate(0); return [d.slice(0, 7) + '-01', iso(f)]; }
+  if (p === 'anio') return [d.slice(0, 4) + '-01-01', d.slice(0, 4) + '-12-31'];
+  return [d, d];
+}
+function sumar(r) {
+  var s = [0, 0, 0, 0];
+  Object.keys(datos.dias).forEach(function (d) { if (d >= r[0] && d <= r[1]) datos.dias[d].forEach(function (v, i) { s[i] += v; }); });
+  return s;
+}
+// Compara con el período anterior. Si el actual no ha terminado, compara la misma cantidad de días.
+function comparar(r, total) {
+  var curso = r[1] >= datos.hoy, previo = rango(periodo, mover(r[0], periodo === 'dia' ? -7 : -1));
+  var primero = Object.keys(datos.dias).sort()[0];
+  if (periodo === 'dia' && curso || !primero || previo[0] < primero) return '';
+  if (curso) {
+    var pasados = Math.round((fecha(datos.hoy) - fecha(r[0])) / 86400000), tope = mover(previo[0], pasados);
+    if (tope < previo[1]) previo = [previo[0], tope];
+  }
+  var antes = sumar(previo)[0];
+  if (!antes) return '';
+  var p = Math.round((total - antes) / antes * 100);
+  var con = periodo === 'dia' ? 'el ' + semanal(r[0]) + ' anterior' : (curso ? 'a esta altura ' : '') + { semana: curso ? 'de la semana pasada' : 'la semana anterior', mes: curso ? 'del mes pasado' : 'el mes anterior', anio: curso ? 'del año pasado' : 'el año anterior' }[periodo];
+  if (!p) return '<p>Igual que ' + con + '</p>';
+  return '<p><span class="' + (p > 0 ? 'sube' : 'baja') + ' num">' + Math.abs(p) + '% ' + (p > 0 ? 'más' : 'menos') + '</span> que ' + con + '</p>';
+}
+function grafico(partes, tocable) {
+  var max = Math.max.apply(null, partes.map(function (p) { return p.v; })) || 1;
+  return '<div class="barras">' + partes.map(function (p) {
+    var barra = '<i style="height:' + (p.v ? Math.max(3, p.v / max * 100) : 0) + '%"></i>', c = p.v === max ? ' class="mejor"' : '';
+    return tocable ? '<button data-parte="' + p.clave + '"' + c + ' aria-label="' + p.nombre + ': ' + soles(p.v) + '"' + (p.n ? '' : ' disabled') + '>' + barra + '</button>' : '<span' + c + ' role="img" aria-label="' + p.nombre + ': ' + soles(p.v) + '">' + barra + '</span>';
+  }).join('') + '</div><div class="ejes" aria-hidden="true">' + partes.map(function (p) { return '<span>' + p.eje + '</span>'; }).join('') + '</div>';
+}
+function tituloPeriodo(r) {
+  if (periodo === 'dia') return larga(r[0]);
+  if (periodo === 'semana') return (r[0].slice(0, 7) === r[1].slice(0, 7) ? Number(r[0].slice(8)) : corta(r[0])) + ' al ' + corta(r[1]);
+  return periodo === 'mes' ? MESES[Number(r[0].slice(5, 7)) - 1] + ' de ' + r[0].slice(0, 4) : r[0].slice(0, 4);
+}
+function pintarCuentas() {
+  var r = rango(periodo, ancla), t = sumar(r), partes = [], d;
+  if (periodo === 'anio') MESES.forEach(function (m, i) {
+    var x = rango('mes', r[0].slice(0, 5) + dos(i + 1) + '-01'), v = sumar(x);
+    partes.push({ clave: x[0], eje: m[0].toUpperCase(), nombre: alzar(m), v: v[0], n: v[1] });
+  });
+  else if (periodo !== 'dia') for (d = r[0]; d <= r[1]; d = mover(d, 1)) {
+    var n = Number(d.slice(8)), v = delDia(d);
+    partes.push({ clave: d, eje: periodo === 'semana' ? semanal(d).slice(0, 3) : n === 1 || n % 5 === 0 && n < 30 ? n : '', nombre: alzar(semanal(d)) + ' ' + corta(d), v: v[0], n: v[1] });
+  }
+  var con = partes.filter(function (p) { return p.n; });
+  $('v-cuentas').innerHTML =
+    '<div class="titulo"><div><h1>Cuentas</h1><p class="mayus">' + tituloPeriodo(r) + '</p></div><div class="redondos">' + redondo('per-antes', 'izq', 'Período anterior') + redondo('per-despues', 'der', 'Período siguiente', r[1] >= datos.hoy) + '</div></div>' +
+    segmentos('periodo', [['dia', 'Día'], ['semana', 'Semana'], ['mes', 'Mes'], ['anio', 'Año']], periodo) +
+    '<div class="tarjeta total"><span>Ventas por Yape</span><b class="num">' + soles(t[0]) + '</b><p>' + cuantos(t[1]) + '</p>' + comparar(r, t[0]) +
+    (t[3] ? '<p class="aparte num">' + soles(t[2]) + ' en ' + t[3] + (t[3] === 1 ? ' personal' : ' personales') + ', fuera de las ventas</p>' : '') + '</div>' +
+    (con.length ? '<div class="tarjeta">' + grafico(partes, true) + '</div>' : '') +
+    (periodo === 'dia' && t[1] + t[3] ? '<div class="grupo" style="margin-bottom:16px"><button class="fila" data-accion="ver-dia"><span>Ver los yapeos de este día</span>' + ICONO.sigue + '</button></div>' : '') +
+    '<div id="reporte"></div>' +
+    (con.length ? '<h2>' + (periodo === 'anio' ? 'Por mes' : 'Por día') + '</h2><div class="grupo">' + con.slice().reverse().map(function (p) {
+      return '<button class="fila" data-parte="' + p.clave + '"><span>' + p.nombre + '<small>' + cuantos(p.n) + '</small></span><span class="final num">' + soles(p.v) + ICONO.sigue + '</span></button>';
+    }).join('') + '</div>' : '') + '<div id="enviar"></div>';
+  if (t[1]) pedirReporte(r, t, con); else $('reporte').innerHTML = '<div class="grupo"><p class="vacio"><b>Sin ventas</b>No hay yapeos del restaurante en estas fechas.</p></div>';
+  todos('[data-parte]', function (b) {
+    b.onclick = function () { periodo = periodo === 'anio' ? 'mes' : 'dia'; ancla = b.dataset.parte; pintar(); scrollTo(0, 0); };
+  }, $('v-cuentas'));
+}
+function pedirReporte(r, t, con) {
+  var k = r.join();
+  if (reportes[k]) return pintarReporte(reportes[k], r, t, con);
+  $('reporte').innerHTML = '<p class="vacio">Preparando el detalle…</p>';
+  var base = datos;
+  servidor('appReporte', { desde: r[0], hasta: r[1] }, function (x) {
+    if (base !== datos) return;
+    reportes[k] = x;
+    if (vista === 'cuentas' && rango(periodo, ancla).join() === k) pintarReporte(x, r, t, con);
+  }, function (e) { if (!sinPermiso(e) && base === datos && $('reporte')) $('reporte').innerHTML = '<p class="vacio">' + esc(mensaje(e)) + '</p>'; });
+}
+function pintarReporte(x, r, t, con) {
+  var mejor = con.slice().sort(function (a, b) { return b.v - a.v; })[0];
+  var horas = [], h, a = x.horas.findIndex(Boolean), z = 23 - x.horas.slice().reverse().findIndex(Boolean);
+  while (z - a < 7 && (a > 0 || z < 23)) { if (z < 23) z++; if (z - a < 7 && a > 0) a--; }
+  for (h = a; h <= z; h++) horas.push({ v: x.horas[h], eje: z - a > 9 && (h - a) % 3 ? '' : h % 12 || 12, nombre: enPunto(h) });
+  var punta = x.horas.indexOf(Math.max.apply(null, x.horas));
+  $('reporte').innerHTML =
+    '<div class="pares"><div class="tarjeta"><span>Promedio</span><b class="num">' + soles(Math.round(t[0] / t[1])) + '</b><small>por yapeo</small></div>' +
+    (con.length > 1 ? '<div class="tarjeta"><span>Mejor ' + (periodo === 'anio' ? 'mes' : 'día') + '</span><b class="num">' + soles(mejor.v) + '</b><small>' + (periodo === 'mes' ? alzar(semanal(mejor.clave)) + ' ' + Number(mejor.clave.slice(8)) : periodo === 'semana' ? alzar(semanal(mejor.clave)) : mejor.nombre) + '</small></div>'
+      : '<div class="tarjeta"><span>Consumo anotado</span><b class="num">' + x.anotados + ' de ' + t[1] + '</b><small>yapeos</small></div>') + '</div>' +
+    (x.falta || x.sobra ? '<div class="grupo" style="margin-bottom:16px">' + (x.falta ? '<div class="fila"><span>Falta por cobrar</span><b class="num baja">' + soles(x.falta) + '</b></div>' : '') + (x.sobra ? '<div class="fila"><span>Pagado de más</span><b class="num">' + soles(x.sobra) + '</b></div>' : '') + '</div>' : '') +
+    '<h2>Horas con más ventas</h2><div class="tarjeta">' + grafico(horas) + '<p style="margin:12px 0 0;color:var(--suave)">La mejor hora fue de ' + enPunto(punta) + ' a ' + enPunto((punta + 1) % 24) + '</p></div>' +
+    '<h2>Platos más vendidos</h2><div class="grupo">' + (x.platos.length ? x.platos.slice(0, 8).map(function (p) {
+      return '<div class="fila"><span class="crece">' + esc(p.nombre) + '<span class="medida"><i style="width:' + p.cantidad / x.platos[0].cantidad * 100 + '%"></i></span></span><b class="num">' + p.cantidad + '</b></div>';
+    }).join('') : '<p class="vacio">Anota el consumo de los yapeos para ver aquí los platos que más salen.</p>') + '</div>' +
+    (x.platos.length ? '<p class="pie-grupo">Según los ' + x.anotados + ' de ' + cuantos(t[1]) + ' con consumo anotado.</p>' : '');
+  $('enviar').innerHTML = enlaceResumen(tituloPeriodo(r), t, x.platos, x.falta);
+}
+
+/* Buscar */
+function buscar() {
+  var texto = $('buscado').value.trim(), mio = buscar.n = (buscar.n || 0) + 1;
+  if (!texto) { resultados = null; return pintarHallados(); }
+  if (!resultados) $('hallados').innerHTML = '<p class="vacio">Buscando…</p>';
+  servidor('appBuscar', texto, function (r) { if (mio === buscar.n && datos) { resultados = r; pintarHallados(); } }, function (e) {
+    if (mio === buscar.n && !sinPermiso(e)) $('hallados').innerHTML = '<p class="vacio">' + esc(mensaje(e)) + '</p>';
+  });
+}
+function pintarHallados() {
+  var h = $('hallados');
+  if (!resultados) h.innerHTML = '<div class="grupo"><p class="vacio"><b>Verifica un pago</b>Pide al cliente el monto o el código de seguridad de su yapeo y escríbelo aquí. También puedes buscar por nombre o plato.</p></div>';
+  else if (!resultados.total) h.innerHTML = '<div class="grupo"><p class="vacio"><b>Sin resultados</b>Ese yapeo no está registrado. Si es reciente, espera unos segundos y revisa también en Yape.</p></div>';
+  else {
+    h.innerHTML = '<div class="grupo fotos">' + resultados.lista.map(function (y, i) { return filaYapeo(y, i, true); }).join('') + '</div><p class="pie-grupo">' + (resultados.total > 50 ? 'Los 50 más recientes de ' + resultados.total + ' yapeos.' : cuantos(resultados.total)) + '</p>';
+    prepararFilas(h, resultados.lista);
+  }
+}
+$('buscado').oninput = function () { clearTimeout(buscar.t); buscar.t = setTimeout(buscar, 450); };
+$('buscado').onkeydown = function (e) { if (e.key === 'Enter') { clearTimeout(buscar.t); buscar(); this.blur(); } };
+
+/* Ajustes */
+function pintarAjustes() {
+  $('v-ajustes').innerHTML = '<div class="titulo"><h1>Ajustes</h1></div>' +
+    '<h2 style="margin-top:6px">Platos y precios</h2><div class="grupo">' + datos.menu.map(function (p, i) {
+      return '<button class="fila" data-plato="' + i + '"><span class="crece">' + esc(p.nombre) + (p.festivo ? '<small class="num">Domingos y feriados ' + soles(p.festivo) + '</small>' : '') + '</span><span class="final num">' + soles(p.centimos) + ICONO.sigue + '</span></button>';
+    }).join('') + '<button class="fila accion" data-accion="plato">Agregar plato</button></div><p class="pie-grupo">Con los precios, la app propone qué se consumió según el monto de cada yapeo. Los domingos y feriados nacionales usa el segundo precio, si lo tiene.</p>' +
+    '<h2>Siempre personales</h2><div class="grupo">' + (datos.reglas.length ? datos.reglas.map(function (n, i) {
+      return '<div class="fila"><span class="crece">' + esc(n) + '</span><button class="accion" style="min-height:44px;color:var(--verde)" data-quitar="' + i + '" aria-label="Quitar a ' + esc(n) + '">Quitar</button></div>';
+    }).join('') : '<p class="vacio">Nadie por ahora. Al marcar un yapeo como personal, puedes pedir que los siguientes de esa persona también lo sean.</p>') + '</div><p class="pie-grupo">Los yapeos de estas personas no se suman a las ventas.</p>' +
+    '<h2>Datos</h2><div class="grupo"><button class="fila" data-accion="agregar"><span>Agregar un yapeo a mano</span>' + ICONO.sigue + '</button>' + (datos.enlace ? '<a class="fila" href="' + esc(datos.enlace) + '" target="_blank" rel="noopener"><span>Abrir la hoja de cálculo</span>' + ICONO.sigue + '</a>' : '') + '</div><p class="pie-grupo">Agrégalo a mano si el celular estaba apagado o sin internet y el pago no se registró.</p>' +
+    (datos.accesos ? '<h2>Quién puede entrar</h2><div class="grupo"><div class="fila"><span class="crece">' + esc(datos.yo) + '<small>Tú, dueño de la app</small></span></div>' + datos.accesos.map(function (c, i) {
+      return '<div class="fila"><span class="crece">' + esc(c) + '</span><button style="min-height:44px;color:var(--verde)" data-echar="' + i + '" aria-label="Quitar acceso a ' + esc(c) + '">Quitar</button></div>';
+    }).join('') + '<button class="fila accion" data-accion="acceso">Dar acceso a otro correo</button></div><p class="pie-grupo">Cada persona entra con un código que llega a su correo. Al quitarla, deja de ver las ventas al momento.</p>' : '<h2>Cuenta</h2>') +
+    '<div class="grupo"><button class="fila rojo" data-accion="salir">Cerrar sesión' + (datos.accesos ? '' : ' de ' + esc(datos.yo)) + '</button></div>';
+  todos('[data-echar]', function (b) {
+    b.onclick = function () {
+      if (!b.dataset.seguro) { b.dataset.seguro = '1'; b.textContent = '¿Quitar?'; b.style.color = 'var(--rojo)'; return; }
+      b.disabled = true;
+      servidor('appAcceso', { correo: datos.accesos[Number(b.dataset.echar)], quitar: true, ver: diaVisto || '' }, function (r) { poner(r); avisar('Acceso quitado'); }, function (e) { if (!sinPermiso(e)) { b.disabled = false; avisar(mensaje(e)); } });
+    };
+  });
+  todos('[data-plato]', function (b) { b.onclick = function () { abrirPlato(datos.menu[Number(b.dataset.plato)]); }; });
+  todos('[data-quitar]', function (b) {
+    b.onclick = function () {
+      b.disabled = true;
+      servidor('appQuitarPersona', { nombre: datos.reglas[Number(b.dataset.quitar)], ver: diaVisto || '' }, function (r) { poner(r); avisar('Sus próximos yapeos contarán como ventas'); }, function (e) { if (!sinPermiso(e)) { b.disabled = false; avisar(mensaje(e)); } });
+    };
+  });
+}
+
+/* Hojas que suben desde abajo */
+function abrirHoja(cab, cuerpo, boton, enviar) {
+  var h = $('hoja');
+  h.innerHTML = '<form style="display:contents" novalidate><div class="cab">' + cab + '<button type="button" class="redondo" id="cerrar" aria-label="Cerrar">' + ICONO.cerrar + '</button></div><div class="cuerpo">' + cuerpo + '</div><div class="pie"><div id="previo"></div><button class="boton" id="guardar">' + boton + '</button></div></form>';
+  h.style.transform = '';
+  h.showModal();
+  h.querySelector('.cuerpo').scrollTop = 0;
+  $('cerrar').onclick = cerrarHoja;
+  h.querySelector('form').onsubmit = function (e) { e.preventDefault(); if (!ocupado) enviar(); };
+  var c = h.querySelector('.cab'), y0 = null, dy = 0;
+  c.onpointerdown = function (e) { if (!e.target.closest('button') && !ocupado) { y0 = e.clientY; dy = 0; c.setPointerCapture(e.pointerId); } };
+  c.onpointermove = function (e) { if (y0 !== null) { dy = Math.max(0, e.clientY - y0); h.style.transform = 'translateY(' + dy + 'px)'; } };
+  c.onpointerup = c.onpointercancel = function () { if (y0 === null) return; y0 = null; h.style.transform = ''; if (dy > 110) cerrarHoja(); };
+}
+function cerrarHoja() { if (!ocupado) $('hoja').close(); }
+function ocuparHoja(si) {
+  ocupado = si;
+  var g = $('guardar');
+  if (si) { g.dataset.texto = g.textContent; g.textContent = 'Guardando…'; } else if (g.dataset.texto) g.textContent = g.dataset.texto;
+  todos('button,input', function (b) {
+    if (si) { b.dataset.no = b.disabled ? '1' : ''; b.disabled = true; } else b.disabled = b.dataset.no === '1';
+  }, $('hoja'));
+}
+function avisarHoja(t) {
+  todos('.fallo', function (f) { f.remove(); }, $('hoja'));
+  var d = document.createElement('div');
+  d.className = 'fallo'; d.setAttribute('role', 'alert'); d.textContent = t;
+  $('hoja').querySelector('.pie').prepend(d);
+}
+function mandarHoja(nombre, dato, bien) {
+  ocuparHoja(true);
+  servidor(nombre, dato, function (r) { ocuparHoja(false); cerrarHoja(); bien(r); }, function (e) {
+    if (sinPermiso(e)) return;
+    ocuparHoja(false); avisarHoja(mensaje(e));
+  });
+}
+$('hoja').addEventListener('cancel', function (e) { if (ocupado) e.preventDefault(); });
+$('hoja').addEventListener('click', function (e) { if (e.target === this) cerrarHoja(); });
+function campo(nombre, idCampo, extra) { return '<label class="campo"><span>' + nombre + '</span><input id="' + idCampo + '" autocomplete="off" ' + extra + '></label>'; }
+function precio(idCampo) { return Number($(idCampo).value.replace(/^\s*S\/\s*/i, '').trim().replace(',', '.')); }
+
+function abrirPlato(p) {
+  abrirHoja('<h3>' + (p ? 'Cambiar plato' : 'Nuevo plato') + '</h3>',
+    '<div class="grupo">' + campo('Nombre', 'p-nombre', 'maxlength="60" placeholder="Menú del día" value="' + (p ? esc(p.nombre) : '') + '"') + campo('Precio normal', 'p-precio', 'inputmode="decimal" placeholder="12.00" value="' + (p ? (p.centimos / 100).toFixed(2) : '') + '"') + campo('Domingos y feriados', 'p-festivo', 'inputmode="decimal" placeholder="Igual" value="' + (p && p.festivo ? (p.festivo / 100).toFixed(2) : '') + '"') + '</div><p class="pie-grupo">Deja vacío el segundo precio si el plato cuesta lo mismo todos los días.</p>' +
+    (p ? '<div class="grupo" style="margin-top:16px"><button type="button" class="fila rojo" id="quitar">Quitar del menú</button></div><p class="pie-grupo">Los consumos ya anotados no cambian.</p>' : ''),
+    'Guardar plato', function () {
+      var nombre = $('p-nombre').value.trim(), v = precio('p-precio');
+      if (!nombre) return avisarHoja('Escribe el nombre del plato.');
+      if (!(v > 0)) return avisarHoja('Escribe un precio, por ejemplo 12.50');
+      var f = $('p-festivo').value.trim() ? precio('p-festivo') : 0;
+      if (!(f >= 0)) return avisarHoja('Revisa el precio de domingos y feriados.');
+      listo({ original: p ? p.nombre : '', nombre: nombre, centimos: Math.round(v * 100), festivo: Math.round(f * 100) }, 'Plato guardado');
+    });
+  function listo(dato, texto) { mandarHoja('appPlato', dato, function (menu) { datos.menu = menu; pedido++; pintar(); avisar(texto); }); }
+  if (p) $('quitar').onclick = function () { listo({ original: p.nombre }, 'Plato quitado'); };
+}
+
+function abrirAcceso() {
+  abrirHoja('<h3>Dar acceso</h3>', '<div class="grupo">' + campo('Correo', 'a-correo', 'type="email" autocapitalize="none" autocorrect="off" placeholder="nombre@gmail.com"') + '</div><p class="pie-grupo">Podrá ver las ventas, anotar consumos y cambiar los platos.</p>', 'Dar acceso', function () {
+    var c = $('a-correo').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return avisarHoja('Escribe el correo completo.');
+    mandarHoja('appAcceso', { correo: c, ver: diaVisto || '' }, function (r) { poner(r); avisar('Ya puede entrar con ese correo'); });
+  });
+}
+
+function abrirAgregar() {
+  var ahora = new Date(Date.now() - 18000000), personal = false;
+  abrirHoja('<h3>Agregar yapeo</h3>',
+    segmentos('clase', [['restaurante', 'Restaurante'], ['personal', 'Personal']], 'restaurante') +
+    '<div class="grupo">' + campo('Monto', 'a-monto', 'inputmode="decimal" placeholder="0.00"') + campo('De', 'a-nombre', 'maxlength="60" placeholder="Nombre (opcional)"') +
+    campo('Fecha', 'a-dia', 'type="date" max="' + datos.hoy + '" value="' + datos.dia + '"') + campo('Hora', 'a-hora', 'type="time" value="' + dos(ahora.getUTCHours()) + ':' + dos(ahora.getUTCMinutes()) + '"') + '</div><p class="pie-grupo">Confirma primero en Yape que el pago llegó y que no esté ya en la lista.</p>',
+    'Agregar yapeo', function () {
+      var v = precio('a-monto');
+      if (!(v > 0)) return avisarHoja('Escribe el monto, por ejemplo 24.50');
+      if (!$('a-dia').value || !$('a-hora').value) return avisarHoja('Elige la fecha y la hora.');
+      mandarHoja('appAgregar', { centimos: Math.round(v * 100), nombre: $('a-nombre').value, dia: $('a-dia').value, hora: $('a-hora').value, personal: personal, ver: diaVisto || '' }, function (r) { poner(r); avisar('Yapeo agregado'); });
+    });
+  elegirClase(function (v) { personal = v; });
+}
+function elegirClase(f) {
+  todos('[data-clase]', function (b) {
+    b.type = 'button';
+    b.onclick = function () {
+      todos('[data-clase]', function (o) { o.setAttribute('aria-pressed', o === b); }, $('hoja'));
+      f(b.dataset.clase === 'personal');
+    };
+  }, $('hoja'));
+}
+
+// Busca hasta 3 combinaciones de platos que sumen justo lo pagado, primero las de menos unidades.
+function proponer(monto, menu) {
+  var halladas = [], pasos = 0;
+  var platos = menu.slice().sort(function (a, b) { return b.centimos - a.centimos; });
+  function buscarDesde(desde, quedan, resto, cuenta) {
+    if (halladas.length >= 3 || ++pasos > 60000) return;
+    if (!quedan) {
+      if (!resto) halladas.push(platos.map(function (p, i) { return { nombre: p.nombre, centimos: p.centimos, cantidad: cuenta[i] || 0 }; }).filter(function (p) { return p.cantidad; }));
+      return;
+    }
+    for (var i = desde; i < platos.length; i++) {
+      var c = platos[i].centimos;
+      if (c * quedan < resto) return;
+      if (c > resto) continue;
+      cuenta[i] = (cuenta[i] || 0) + 1;
+      buscarDesde(i, quedan - 1, resto - c, cuenta);
+      cuenta[i]--;
+    }
+  }
+  for (var n = 1; n <= 10 && halladas.length < 3; n++) buscarDesde(0, n, monto, {});
+  return halladas;
+}
+
+// Para anotar con un toque: solo si hay una opción claramente más simple que las demás.
+function ideaClara(y) {
+  var ideas = proponer(y.centimos, menuDe(y.dia));
+  function unidades(c) { return c.reduce(function (s, i) { return s + i.cantidad; }, 0); }
+  return ideas.length && (ideas.length === 1 || unidades(ideas[1]) - unidades(ideas[0]) >= 2) ? ideas[0] : null;
+}
+
+function abrirYapeo(y) {
+  var personal = y.personal, conRegla = datos.reglas.some(function (n) { return n.toLowerCase() === y.nombre.toLowerCase(); });
+  var platos = y.items.map(function (i) { return { nombre: i.nombre, centimos: i.centimos, cantidad: i.cantidad }; });
+  menuDe(y.dia).forEach(function (p) {
+    if (!platos.some(function (x) { return x.nombre === p.nombre; })) platos.push({ nombre: p.nombre, centimos: p.centimos, cantidad: 0 });
+  });
+  var ideas = y.items.length ? [] : proponer(y.centimos, menuDe(y.dia));
+  abrirHoja('<b class="num">' + soles(y.centimos) + '</b><p><strong>' + esc(y.nombre || 'Sin nombre') + '</strong><span class="num">' + alzar(larga(y.dia)) + ', ' + hora(y.hora) + (y.codigo ? '<br>Código de seguridad ' + esc(y.codigo) : '') + '</span></p>',
+    segmentos('clase', [['restaurante', 'Restaurante'], ['personal', 'Personal']], personal ? 'personal' : 'restaurante') +
+    '<div id="de-rest">' +
+    (ideas.length ? '<p class="subt" style="margin-top:0">Suman justo ese monto</p><div class="grupo">' + ideas.map(function (c, i) { return '<button type="button" class="fila accion" data-idea="' + i + '">' + esc(describir(c)) + '</button>'; }).join('') + '</div>' : '') +
+    (platos.length ? '<p class="subt">Consumo' + (esFestivo(y.dia) && datos.menu.some(function (p) { return p.festivo; }) ? ', con precios de domingo y feriado' : '') + '</p><div class="grupo">' + platos.map(function (p, i) {
+      return '<div class="fila"><span class="crece">' + esc(p.nombre) + '<small class="num">' + soles(p.centimos) + '</small></span><span class="paso"><button type="button" data-menos="' + i + '" aria-label="Quitar ' + esc(p.nombre) + '">−</button><span class="num" id="c' + i + '"></span><button type="button" data-mas="' + i + '" aria-label="Agregar ' + esc(p.nombre) + '">+</button></span></div>';
+    }).join('') + '</div>' : '<p class="subt" style="margin-top:0">Agrega los platos en Ajustes para marcarlos aquí. Por ahora puedes escribir una nota.</p>') + '</div>' +
+    '<div id="de-pers"><p class="subt" style="margin-top:0">No se sumará a las ventas del restaurante.</p>' + (y.nombre ? '<div class="grupo"><label class="fila"><span class="crece">Siempre personal</span><input type="checkbox" class="cambio" id="siempre"' + (conRegla ? ' checked' : '') + '></label></div><p class="pie-grupo">Los próximos yapeos que lleguen como ' + esc(y.nombre) + ' también serán personales.</p>' : '') + '</div>' +
+    '<div class="grupo" style="margin-top:16px">' + campo('Nota', 'nota', 'maxlength="200" placeholder="Opcional" value="' + esc(y.nota) + '"') + '</div>' +
+    (y.manual ? '<div class="grupo" style="margin-top:16px"><button type="button" class="fila rojo" id="borrar">Borrar este yapeo</button></div>' : ''),
+    'Guardar', function () {
+      var dato = mezclar(clave(y), { items: personal ? [] : platos.filter(function (p) { return p.cantidad; }), nota: $('nota').value, personal: personal });
+      if (personal && $('siempre') && $('siempre').checked !== conRegla) dato.siempre = $('siempre').checked;
+      mandarHoja('appGuardar', dato, function (r) {
+        cambiarHallado(y, { personal: personal, items: dato.items, nota: dato.nota.trim() });
+        poner(r); avisar(personal ? 'Guardado como personal' : 'Yapeo guardado');
+      });
+    });
+  function contar() {
+    var s = sumaDe(platos);
+    $('de-rest').hidden = personal; $('de-pers').hidden = !personal;
+    platos.forEach(function (p, i) { $('c' + i).textContent = p.cantidad; $('hoja').querySelector('[data-menos="' + i + '"]').disabled = !p.cantidad; });
+    $('previo').innerHTML = platos.length && !personal ? '<div class="suma"><span class="num">Consumo <b>' + soles(s) + '</b></span>' + (s ? marcaDe(y.centimos, s) : '') + '</div>' : '';
+  }
+  contar();
+  elegirClase(function (v) { personal = v; contar(); });
+  todos('[data-mas]', function (b) { b.onclick = function () { platos[b.dataset.mas].cantidad++; contar(); }; });
+  todos('[data-menos]', function (b) { b.onclick = function () { platos[b.dataset.menos].cantidad--; contar(); }; });
+  todos('[data-idea]', function (b) {
+    b.onclick = function () {
+      platos.forEach(function (p) {
+        var x = ideas[b.dataset.idea].find(function (i) { return i.nombre === p.nombre; });
+        p.cantidad = x ? x.cantidad : 0;
+      });
+      contar();
+    };
+  });
+  if (y.manual) $('borrar').onclick = function () {
+    if (this.dataset.seguro) return mandarHoja('appBorrar', clave(y), function (r) {
+      if (resultados) { resultados.lista = resultados.lista.filter(function (x) { return id(x) !== id(y); }); resultados.total--; }
+      poner(r); avisar('Yapeo borrado');
+    });
+    this.dataset.seguro = '1'; this.textContent = 'Toca otra vez para borrarlo';
+  };
+}
+
+/* Navegación */
+var ACCIONES = {
+  'dia-antes': function () { irADia(mover(datos.dia, -1)); },
+  'dia-despues': function () { irADia(mover(datos.dia, 1)); },
+  'per-antes': function () { ancla = mover(rango(periodo, ancla)[0], -1); pintar(); },
+  'per-despues': function () { ancla = mover(rango(periodo, ancla)[1], 1); if (ancla > datos.hoy) ancla = datos.hoy; pintar(); },
+  'ver-dia': function () { irADia(ancla); },
+  agregar: abrirAgregar,
+  plato: function () { abrirPlato(null); },
+  acceso: abrirAcceso,
+  salir: function () { servidor('salir', {}, function () {}, function () {}); setTimeout(function () { cerrarSesion(); }, 0); }
+};
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button');
+  if (!b || !datos && !b.dataset.vista) return;
+  if (b.dataset.accion) ACCIONES[b.dataset.accion]();
+  if (b.dataset.filtro) { filtro = b.dataset.filtro; pintar(); }
+  if (b.dataset.periodo) { if (b.dataset.periodo === periodo) ancla = datos.hoy; periodo = b.dataset.periodo; pintar(); }
+  if (b.dataset.vista) {
+    if (vista === 'dia' && b.dataset.vista === 'dia' && diaVisto && datos) return irADia(datos.hoy);
+    vista = b.dataset.vista; pintar(); scrollTo(0, 0);
+  }
+});
+function refrescar() {
+  if (!sesion || document.hidden || $('hoja').open || document.querySelector('.abierto,.moviendo')) return;
+  cargar(diaVisto);
+}
+setInterval(refrescar, 30000);
+document.addEventListener('visibilitychange', refrescar);
+pintar();
+cargar(null);
+</script>
+</body>
+</html>
